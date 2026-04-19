@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TutorialsRouteImport } from './routes/tutorials'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SxtTahirRouteImport } from './routes/sxt-tahir'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -20,13 +21,20 @@ import { Route as CustomPlanRouteImport } from './routes/custom-plan'
 import { Route as CreateVaultRouteImport } from './routes/create-vault'
 import { Route as CreateMessageRouteImport } from './routes/create-message'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as BuyPlanRouteImport } from './routes/buy-plan'
 import { Route as BillingRouteImport } from './routes/billing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as VVaultIdRouteImport } from './routes/v.$vaultId'
+import { Route as TutorialsIdRouteImport } from './routes/tutorials.$id'
 import { Route as MMessageIdRouteImport } from './routes/m.$messageId'
 
+const TutorialsRoute = TutorialsRouteImport.update({
+  id: '/tutorials',
+  path: '/tutorials',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -82,6 +90,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BuyPlanRoute = BuyPlanRouteImport.update({
+  id: '/buy-plan',
+  path: '/buy-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BillingRoute = BillingRouteImport.update({
   id: '/billing',
   path: '/billing',
@@ -107,6 +120,11 @@ const VVaultIdRoute = VVaultIdRouteImport.update({
   path: '/v/$vaultId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TutorialsIdRoute = TutorialsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => TutorialsRoute,
+} as any)
 const MMessageIdRoute = MMessageIdRouteImport.update({
   id: '/m/$messageId',
   path: '/m/$messageId',
@@ -118,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/buy-plan': typeof BuyPlanRoute
   '/contact': typeof ContactRoute
   '/create-message': typeof CreateMessageRoute
   '/create-vault': typeof CreateVaultRoute
@@ -129,7 +148,9 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/sxt-tahir': typeof SxtTahirRoute
   '/terms': typeof TermsRoute
+  '/tutorials': typeof TutorialsRouteWithChildren
   '/m/$messageId': typeof MMessageIdRoute
+  '/tutorials/$id': typeof TutorialsIdRoute
   '/v/$vaultId': typeof VVaultIdRoute
 }
 export interface FileRoutesByTo {
@@ -137,6 +158,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/buy-plan': typeof BuyPlanRoute
   '/contact': typeof ContactRoute
   '/create-message': typeof CreateMessageRoute
   '/create-vault': typeof CreateVaultRoute
@@ -148,7 +170,9 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/sxt-tahir': typeof SxtTahirRoute
   '/terms': typeof TermsRoute
+  '/tutorials': typeof TutorialsRouteWithChildren
   '/m/$messageId': typeof MMessageIdRoute
+  '/tutorials/$id': typeof TutorialsIdRoute
   '/v/$vaultId': typeof VVaultIdRoute
 }
 export interface FileRoutesById {
@@ -157,6 +181,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/buy-plan': typeof BuyPlanRoute
   '/contact': typeof ContactRoute
   '/create-message': typeof CreateMessageRoute
   '/create-vault': typeof CreateVaultRoute
@@ -168,7 +193,9 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/sxt-tahir': typeof SxtTahirRoute
   '/terms': typeof TermsRoute
+  '/tutorials': typeof TutorialsRouteWithChildren
   '/m/$messageId': typeof MMessageIdRoute
+  '/tutorials/$id': typeof TutorialsIdRoute
   '/v/$vaultId': typeof VVaultIdRoute
 }
 export interface FileRouteTypes {
@@ -178,6 +205,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/billing'
+    | '/buy-plan'
     | '/contact'
     | '/create-message'
     | '/create-vault'
@@ -189,7 +217,9 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sxt-tahir'
     | '/terms'
+    | '/tutorials'
     | '/m/$messageId'
+    | '/tutorials/$id'
     | '/v/$vaultId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -197,6 +227,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/billing'
+    | '/buy-plan'
     | '/contact'
     | '/create-message'
     | '/create-vault'
@@ -208,7 +239,9 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sxt-tahir'
     | '/terms'
+    | '/tutorials'
     | '/m/$messageId'
+    | '/tutorials/$id'
     | '/v/$vaultId'
   id:
     | '__root__'
@@ -216,6 +249,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/billing'
+    | '/buy-plan'
     | '/contact'
     | '/create-message'
     | '/create-vault'
@@ -227,7 +261,9 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sxt-tahir'
     | '/terms'
+    | '/tutorials'
     | '/m/$messageId'
+    | '/tutorials/$id'
     | '/v/$vaultId'
   fileRoutesById: FileRoutesById
 }
@@ -236,6 +272,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   BillingRoute: typeof BillingRoute
+  BuyPlanRoute: typeof BuyPlanRoute
   ContactRoute: typeof ContactRoute
   CreateMessageRoute: typeof CreateMessageRoute
   CreateVaultRoute: typeof CreateVaultRoute
@@ -247,12 +284,20 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SxtTahirRoute: typeof SxtTahirRoute
   TermsRoute: typeof TermsRoute
+  TutorialsRoute: typeof TutorialsRouteWithChildren
   MMessageIdRoute: typeof MMessageIdRoute
   VVaultIdRoute: typeof VVaultIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/tutorials': {
+      id: '/tutorials'
+      path: '/tutorials'
+      fullPath: '/tutorials'
+      preLoaderRoute: typeof TutorialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -330,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/buy-plan': {
+      id: '/buy-plan'
+      path: '/buy-plan'
+      fullPath: '/buy-plan'
+      preLoaderRoute: typeof BuyPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/billing': {
       id: '/billing'
       path: '/billing'
@@ -365,6 +417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VVaultIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tutorials/$id': {
+      id: '/tutorials/$id'
+      path: '/$id'
+      fullPath: '/tutorials/$id'
+      preLoaderRoute: typeof TutorialsIdRouteImport
+      parentRoute: typeof TutorialsRoute
+    }
     '/m/$messageId': {
       id: '/m/$messageId'
       path: '/m/$messageId'
@@ -375,11 +434,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface TutorialsRouteChildren {
+  TutorialsIdRoute: typeof TutorialsIdRoute
+}
+
+const TutorialsRouteChildren: TutorialsRouteChildren = {
+  TutorialsIdRoute: TutorialsIdRoute,
+}
+
+const TutorialsRouteWithChildren = TutorialsRoute._addFileChildren(
+  TutorialsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   BillingRoute: BillingRoute,
+  BuyPlanRoute: BuyPlanRoute,
   ContactRoute: ContactRoute,
   CreateMessageRoute: CreateMessageRoute,
   CreateVaultRoute: CreateVaultRoute,
@@ -391,6 +463,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SxtTahirRoute: SxtTahirRoute,
   TermsRoute: TermsRoute,
+  TutorialsRoute: TutorialsRouteWithChildren,
   MMessageIdRoute: MMessageIdRoute,
   VVaultIdRoute: VVaultIdRoute,
 }
