@@ -19,6 +19,9 @@ import Admin from "./pages/Admin";
 import Pricing from "./pages/Pricing";
 import Billing from "./pages/Billing";
 import CustomPlanOrder from "./pages/CustomPlanOrder";
+import BuyPlan from "./pages/BuyPlan";
+import Tutorials from "./pages/Tutorials";
+import TutorialPlayer from "./pages/TutorialPlayer";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import About from "./pages/About";
@@ -41,6 +44,9 @@ const App = () => (
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
             <Route path="/custom-plan" element={<ProtectedRoute><CustomPlanOrder /></ProtectedRoute>} />
+            <Route path="/buy-plan" element={<ProtectedRoute><BuyPlan /></ProtectedRoute>} />
+            <Route path="/tutorials" element={<ProtectedRoute><Tutorials /></ProtectedRoute>} />
+            <Route path="/tutorials/:id" element={<ProtectedRoute><TutorialPlayer /></ProtectedRoute>} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/about" element={<About />} />

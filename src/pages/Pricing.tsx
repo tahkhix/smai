@@ -95,7 +95,7 @@ const Pricing: React.FC = () => {
                   } else if (t.planKey === "Custom") {
                     navigate(userData ? "/custom-plan" : "/auth");
                   } else {
-                    navigate(userData ? `/billing?plan=${t.planKey}` : "/auth");
+                    navigate(userData ? `/buy-plan?plan=${t.planKey}` : "/auth");
                   }
                 }}
                 className="block w-full text-center py-2.5 rounded-xl font-semibold transition text-sm"
