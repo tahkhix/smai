@@ -104,6 +104,7 @@ const Dashboard: React.FC = () => {
                 <button onClick={() => { navigate("/my-vaults"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition">My Vaults</button>
                 {secretMsgEnabled && <button onClick={() => { navigate("/my-messages"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition">My Messages</button>}
                 <button onClick={() => { navigate("/pricing"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition">Plans</button>
+                <button onClick={() => { navigate("/tutorials"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2">🎥 Tutorials</button>
                 <div className="border-t border-white/10" />
                 <button onClick={() => { navigate("/privacy"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><Shield className="w-3.5 h-3.5" /> Privacy</button>
                 <button onClick={() => { navigate("/terms"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><FileText className="w-3.5 h-3.5" /> Terms</button>
