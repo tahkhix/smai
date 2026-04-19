@@ -1,4 +1,4 @@
-Import React, { useState, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadToR2 } from "@/lib/worker";
