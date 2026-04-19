@@ -3,13 +3,12 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBJeyymP1FWEANF4gTqZ4jmi8WyOe0ZYg0",
-  authDomain: "secret-gpv.firebaseapp.com",
-  projectId: "secret-gpv",
-  storageBucket: "secret-gpv.firebasestorage.app",
-  messagingSenderId: "217242230424",
-  appId: "1:217242230424:web:83556c94b8c7ee1ee97aed",
-  measurementId: "G-0E3V6ZYGVX",
+  apiKey: "AIzaSyD3pizcxJcMat5pBFM58MFDE-xgTL-zCgA",
+  authDomain: "secretgpv-fde71.firebaseapp.com",
+  projectId: "secretgpv-fde71",
+  storageBucket: "secretgpv-fde71.firebasestorage.app",
+  messagingSenderId: "61852584011",
+  appId: "1:61852584011:web:57e856588fc45ca1efa5ce",
 };
 
 const app = initializeApp(firebaseConfig);
