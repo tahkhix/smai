@@ -7,5 +7,5 @@ export async function getDeviceId(): Promise<string> {
   const fp = await FingerprintJS.load();
   const result = await fp.get();
   cachedId = result.visitorId;
-  return cachedId;
+  return cachedId as string;
 }
