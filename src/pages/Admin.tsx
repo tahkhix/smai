@@ -1,37 +1,41 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { collection, getDocs, doc, updateDoc, setDoc, serverTimestamp, onSnapshot, getDoc, addDoc, query, where } from "firebase/firestore";
+import { collection, doc, updateDoc, setDoc, serverTimestamp, onSnapshot, getDoc, addDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { clearCloudNameCache } from "@/lib/cloudinary";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox } from "lucide-react";
+import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2 } from "lucide-react";
 
-interface RedeemCodeData { id: string; plan: string; usageLimit: number; usedCount: number; disabled: boolean; expiry?: any; lastUsedBy?: string; }
 interface UserEntry { uid: string; email: string; displayName: string; credits: number; planName: string; inviteCode: string; isAdmin: boolean; createdAt: any; numericUid?: string; }
 interface VaultEntry { id: string; ownerId: string; status: string; viewCount: number; }
 interface CustomApp { id: string; uid: string; fullName: string; companyName: string; creditsRequired: number; gmail: string; description: string; joinDate: any; }
+interface PlanOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; easypaisaName: string; easypaisaNumber: string; screenshotUrl: string; status: string; createdAt: any; }
+interface Tutorial { id: string; title: string; videoUrl: string; thumbnail: string; createdAt: any; }
+
+const PLAN_CREDITS: Record<string, number> = { Pro: 500, Premium: 1200, Elite: 3500 };
+const PLAN_DAYS: Record<string, number> = { Pro: 30, Premium: 30, Elite: 30 };
 
 const Admin: React.FC = () => {
   const { userData } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"stats" | "codes" | "users" | "announce" | "custom" | "features" | "inbox">("stats");
-  const [codes, setCodes] = useState<RedeemCodeData[]>([]);
+  const [tab, setTab] = useState<"stats" | "orders" | "users" | "announce" | "custom" | "features" | "inbox" | "payment" | "cloudinary" | "tutorials">("stats");
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [vaults, setVaults] = useState<VaultEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState<CustomApp[]>([]);
+  const [planOrders, setPlanOrders] = useState<PlanOrder[]>([]);
+  const [tutorials, setTutorials] = useState<Tutorial[]>([]);
+  const [lightbox, setLightbox] = useState<string>("");
 
-  const [newCode, setNewCode] = useState("");
-  const [newPlan, setNewPlan] = useState("Pro");
-  const [newLimit, setNewLimit] = useState(1);
-  const [creating, setCreating] = useState(false);
-
+  // Announcement
   const [annEnabled, setAnnEnabled] = useState(false);
   const [annText, setAnnText] = useState("");
   const [annUrl, setAnnUrl] = useState("");
   const [annSaving, setAnnSaving] = useState(false);
 
+  // Custom message
   const [cpStep, setCpStep] = useState(1);
   const [cpUid, setCpUid] = useState("");
   const [cpUser, setCpUser] = useState<UserEntry | null>(null);
@@ -40,33 +44,122 @@ const Admin: React.FC = () => {
   const [cpVerify, setCpVerify] = useState(false);
   const [cpSending, setCpSending] = useState(false);
 
+  // Features
   const [secretMsgEnabled, setSecretMsgEnabled] = useState(true);
   const [featureSaving, setFeatureSaving] = useState(false);
 
+  // Payment settings
+  const [recvName, setRecvName] = useState("");
+  const [recvNumber, setRecvNumber] = useState("");
+  const [paySaving, setPaySaving] = useState(false);
+
+  // Cloudinary
+  const [cloudName, setCloudName] = useState("");
+  const [cloudSaving, setCloudSaving] = useState(false);
+
+  // Tutorial form
+  const [tTitle, setTTitle] = useState("");
+  const [tThumb, setTThumb] = useState("");
+  const [tVideo, setTVideo] = useState("");
+  const [tSaving, setTSaving] = useState(false);
+
   useEffect(() => {
-    if (!userData?.isAdmin) { navigate("/dashboard"); return; }
+    if (!userData?.isAdmin) { navigate("/"); return; }
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => { setUsers(snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserEntry))); });
     const unsubVaults = onSnapshot(collection(db, "vaults"), (snap) => { setVaults(snap.docs.map((d) => ({ id: d.id, ...d.data() } as VaultEntry))); });
-    const unsubApps = onSnapshot(collection(db, "custom_plan_applications"), (snap) => {
-      setApplications(snap.docs.map((d) => ({ id: d.id, ...d.data() } as CustomApp)));
+    const unsubApps = onSnapshot(collection(db, "custom_plan_applications"), (snap) => { setApplications(snap.docs.map((d) => ({ id: d.id, ...d.data() } as CustomApp))); });
+    const unsubOrders = onSnapshot(collection(db, "plan_orders"), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as PlanOrder));
+      list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setPlanOrders(list);
     });
-    getDocs(collection(db, "redeem_codes")).then((snap) => { setCodes(snap.docs.map((d) => ({ id: d.id, ...d.data() } as RedeemCodeData))); });
+    const unsubTuts = onSnapshot(collection(db, "tutorials"), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Tutorial));
+      list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setTutorials(list);
+    });
     getDoc(doc(db, "settings", "announcement")).then((snap) => { if (snap.exists()) { const d = snap.data(); setAnnEnabled(d.enabled || false); setAnnText(d.text || ""); setAnnUrl(d.url || ""); } });
     getDoc(doc(db, "settings", "features")).then((snap) => { if (snap.exists()) { setSecretMsgEnabled(snap.data().secretMessageEnabled !== false); } });
+    getDoc(doc(db, "settings", "payment")).then((snap) => { if (snap.exists()) { const d = snap.data(); setRecvName(d.receiverName || ""); setRecvNumber(d.receiverNumber || ""); } });
+    getDoc(doc(db, "settings", "cloudinary")).then((snap) => { if (snap.exists()) { setCloudName(snap.data().cloudName || ""); } });
     setLoading(false);
-    return () => { unsubUsers(); unsubVaults(); unsubApps(); };
+    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubTuts(); };
   }, [userData]);
 
-  const loadCodes = async () => { const snap = await getDocs(collection(db, "redeem_codes")); setCodes(snap.docs.map((d) => ({ id: d.id, ...d.data() } as RedeemCodeData))); };
-  const toggleCode = async (code: RedeemCodeData) => { try { await updateDoc(doc(db, "redeem_codes", code.id), { disabled: !code.disabled }); toast.success(`Code ${code.disabled ? "enabled" : "disabled"}`); loadCodes(); } catch { toast.error("Failed"); } };
-  const createCode = async () => {
-    if (!newCode.trim()) return toast.error("Enter a code");
-    setCreating(true);
-    try { await setDoc(doc(db, "redeem_codes", newCode.trim().toUpperCase()), { plan: newPlan, usageLimit: newLimit, usedCount: 0, disabled: false, createdAt: serverTimestamp() }); toast.success("Code created!"); setNewCode(""); loadCodes(); } catch { toast.error("Failed"); }
-    setCreating(false);
-  };
   const saveAnnouncement = async () => { setAnnSaving(true); try { await setDoc(doc(db, "settings", "announcement"), { enabled: annEnabled, text: annText, url: annUrl || null, updatedAt: serverTimestamp() }); toast.success("Saved!"); } catch { toast.error("Failed"); } setAnnSaving(false); };
   const saveFeatures = async () => { setFeatureSaving(true); try { await setDoc(doc(db, "settings", "features"), { secretMessageEnabled: secretMsgEnabled }, { merge: true }); toast.success("Saved!"); } catch { toast.error("Failed"); } setFeatureSaving(false); };
+
+  const savePayment = async () => {
+    if (!recvName.trim() || !recvNumber.trim()) return toast.error("Both fields required");
+    setPaySaving(true);
+    try { await setDoc(doc(db, "settings", "payment"), { receiverName: recvName.trim(), receiverNumber: recvNumber.trim(), updatedAt: serverTimestamp() }); toast.success("Payment info updated!"); } catch { toast.error("Failed"); }
+    setPaySaving(false);
+  };
+
+  const saveCloudinary = async () => {
+    if (!cloudName.trim()) return toast.error("Cloud name required");
+    setCloudSaving(true);
+    try { await setDoc(doc(db, "settings", "cloudinary"), { cloudName: cloudName.trim(), updatedAt: serverTimestamp() }); clearCloudNameCache(); toast.success("Cloudinary saved!"); } catch { toast.error("Failed"); }
+    setCloudSaving(false);
+  };
+
+  const addTutorial = async () => {
+    if (!tTitle.trim() || !tVideo.trim()) return toast.error("Title and video URL required");
+    setTSaving(true);
+    try {
+      await addDoc(collection(db, "tutorials"), { title: tTitle.trim(), videoUrl: tVideo.trim(), thumbnail: tThumb.trim(), createdAt: serverTimestamp() });
+      toast.success("Tutorial added!");
+      setTTitle(""); setTThumb(""); setTVideo("");
+    } catch { toast.error("Failed"); }
+    setTSaving(false);
+  };
+
+  const deleteTutorial = async (id: string) => {
+    if (!confirm("Delete this tutorial?")) return;
+    try { await deleteDoc(doc(db, "tutorials", id)); toast.success("Deleted"); } catch { toast.error("Failed"); }
+  };
+
+  const approveOrder = async (order: PlanOrder) => {
+    try {
+      const days = PLAN_DAYS[order.plan] || 30;
+      const credits = PLAN_CREDITS[order.plan] || 0;
+      const expiry = new Date(Date.now() + days * 86400000);
+
+      await updateDoc(doc(db, "users", order.firebaseUid), {
+        planName: order.plan,
+        planStatus: "active",
+        credits,
+        planStart: serverTimestamp(),
+        planExpiry: expiry,
+      });
+      await updateDoc(doc(db, "plan_orders", order.id), { status: "approved", reviewedAt: serverTimestamp() });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: order.uid,
+        message: `🎉 Congratulations ${order.name}!\n\nYour ${order.plan} Plan has been approved and activated.\nYou received ${credits} credits, valid for ${days} days.\n\nThank you for choosing SecretGPV!`,
+        is_seen: false,
+        verify_enabled: false,
+        credits: 0,
+        timestamp: serverTimestamp(),
+      });
+      toast.success(`${order.plan} plan approved for ${order.name}`);
+    } catch (e: any) { toast.error(e.message || "Failed"); }
+  };
+
+  const rejectOrder = async (order: PlanOrder) => {
+    if (!confirm(`Reject order from ${order.name}?`)) return;
+    try {
+      await updateDoc(doc(db, "plan_orders", order.id), { status: "rejected", reviewedAt: serverTimestamp() });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: order.uid,
+        message: `Hi ${order.name},\n\nUnfortunately your ${order.plan} Plan payment could not be verified. Please contact support or submit a new payment with a clear screenshot.\n\n— SecretGPV Team`,
+        is_seen: false,
+        verify_enabled: false,
+        credits: 0,
+        timestamp: serverTimestamp(),
+      });
+      toast.success("Order rejected");
+    } catch { toast.error("Failed"); }
+  };
 
   const lookupUser = () => { const found = users.find((u) => u.numericUid === cpUid.trim()); if (!found) { toast.error("User not found"); return; } setCpUser(found); setCpStep(2); };
   const sendCustomMessage = async () => {
@@ -88,19 +181,23 @@ const Admin: React.FC = () => {
   const totalVaults = vaults.length;
   const now = Date.now();
   const last24h = users.filter((u) => { const created = u.createdAt?.toDate?.() || (u.createdAt?.seconds ? new Date(u.createdAt.seconds * 1000) : null); return created && now - created.getTime() < 86400000; }).length;
+  const pendingOrders = planOrders.filter((o) => o.status === "pending").length;
 
-  const tabs = ["stats", "codes", "users", "announce", "custom", "features", "inbox"] as const;
-  const tabLabels: Record<string, string> = { stats: "Stats", codes: "Codes", users: "Users", announce: "Announce", custom: "Custom Plan", features: "Features", inbox: "Inbox" };
+  const tabs = ["stats", "orders", "users", "payment", "cloudinary", "tutorials", "announce", "custom", "features", "inbox"] as const;
+  const tabLabels: Record<string, string> = {
+    stats: "Stats", orders: `Plan Orders${pendingOrders ? ` (${pendingOrders})` : ""}`, users: "Users", payment: "Payment", cloudinary: "Cloudinary",
+    tutorials: "Tutorials", announce: "Announce", custom: "Custom Plan", features: "Features", inbox: "Custom Apps"
+  };
 
   const formatDate = (ts: any) => {
     if (!ts) return "-";
     const d = ts.toDate ? ts.toDate() : ts.seconds ? new Date(ts.seconds * 1000) : null;
-    return d ? d.toLocaleDateString() : "-";
+    return d ? d.toLocaleString() : "-";
   };
 
   return (
     <div className="min-h-screen bg-[#0f172a] text-white px-4 py-8">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         <h1 className="text-2xl font-bold mb-6">Admin Panel</h1>
         <div className="flex gap-2 mb-6 flex-wrap">
           {tabs.map((t) => (
@@ -116,6 +213,7 @@ const Admin: React.FC = () => {
               { icon: <BarChart3 className="w-5 h-5 text-purple-400" />, label: "Paid Users", value: paidUsers },
               { icon: <Shield className="w-5 h-5 text-yellow-400" />, label: "Total Vaults", value: totalVaults },
               { icon: <Clock className="w-5 h-5 text-cyan-400" />, label: "New (24h)", value: last24h },
+              { icon: <ShoppingBag className="w-5 h-5 text-orange-400" />, label: "Pending Orders", value: pendingOrders },
             ].map((s, i) => (
               <div key={i} className="p-4 rounded-2xl bg-white/5 border border-white/10">
                 <div className="flex items-center gap-2 mb-2">{s.icon}<span className="text-xs text-white/50">{s.label}</span></div>
@@ -125,33 +223,96 @@ const Admin: React.FC = () => {
           </div>
         )}
 
-        {tab === "codes" && (
-          <>
-            <div className="p-5 rounded-2xl bg-white/5 border border-white/10 mb-6">
-              <h3 className="font-semibold mb-3">Create Code</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <input value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="Code" className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none" />
-                <select value={newPlan} onChange={(e) => setNewPlan(e.target.value)} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none text-white">
-                  <option value="Pro">Pro (500)</option>
-                  <option value="Premium">Premium (1200)</option>
-                  <option value="Elite">Elite (3500)</option>
-                </select>
-                <input type="number" value={newLimit} onChange={(e) => setNewLimit(Number(e.target.value))} min={1} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none" />
-                <button onClick={createCode} disabled={creating} className="px-4 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>Create</button>
+        {tab === "orders" && (
+          <div className="space-y-4">
+            <h3 className="font-semibold flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-orange-400" /> Plan Orders ({planOrders.length})</h3>
+            {planOrders.length === 0 && <p className="text-white/40 text-sm">No orders yet.</p>}
+            {planOrders.map((o) => (
+              <div key={o.id} className="p-4 rounded-2xl bg-white/5 border border-white/10">
+                <div className="flex flex-col md:flex-row gap-4">
+                  <img
+                    src={o.screenshotUrl}
+                    alt="Receipt"
+                    onClick={() => setLightbox(o.screenshotUrl)}
+                    className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${o.status === "pending" ? "bg-yellow-500/20 text-yellow-400" : o.status === "approved" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>{o.status}</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-semibold">{o.plan}</span>
+                      <span className="text-xs text-white/40">{formatDate(o.createdAt)}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm">
+                      <div><span className="text-white/40">UID:</span> <span className="font-mono">{o.uid}</span></div>
+                      <div><span className="text-white/40">Amount:</span> <span className="font-semibold text-green-400">{o.amount} PKR</span></div>
+                      <div><span className="text-white/40">Name (Gmail):</span> {o.name}</div>
+                      <div className="truncate"><span className="text-white/40">Email:</span> {o.email}</div>
+                      <div><span className="text-white/40">EP Name:</span> {o.easypaisaName}</div>
+                      <div><span className="text-white/40">EP Number:</span> <span className="font-mono">{o.easypaisaNumber}</span></div>
+                    </div>
+                    {o.status === "pending" && (
+                      <div className="flex gap-2 mt-3">
+                        <button onClick={() => approveOrder(o)} className="px-4 py-2 rounded-xl bg-green-500/20 text-green-400 hover:bg-green-500/30 transition flex items-center gap-1.5 text-sm font-semibold"><Check className="w-4 h-4" /> Approve</button>
+                        <button onClick={() => rejectOrder(o)} className="px-4 py-2 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition flex items-center gap-1.5 text-sm font-semibold"><X className="w-4 h-4" /> Reject</button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "payment" && (
+          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg">
+            <h3 className="font-semibold mb-4 flex items-center gap-2"><Settings className="w-5 h-5 text-green-500" /> EasyPaisa Receiver Settings</h3>
+            <div className="space-y-3 mb-4">
+              <div>
+                <label className="text-xs text-white/50 mb-1 block">Receiver Name</label>
+                <input value={recvName} onChange={(e) => setRecvName(e.target.value)} placeholder="Account holder name" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+              </div>
+              <div>
+                <label className="text-xs text-white/50 mb-1 block">Receiver Number</label>
+                <input value={recvNumber} onChange={(e) => setRecvNumber(e.target.value)} placeholder="03XX-XXXXXXX" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none font-mono" />
               </div>
             </div>
-            <div className="space-y-3">
-              {codes.map((c) => (
-                <div key={c.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/10">
-                  <div>
-                    <span className="font-mono text-sm">{c.id}</span>
-                    <span className="text-xs text-white/40 ml-3">{c.plan} | {c.usedCount}/{c.usageLimit}</span>
-                  </div>
-                  <button onClick={() => toggleCode(c)} className={`px-3 py-1 rounded-lg text-xs font-medium ${c.disabled ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>{c.disabled ? "Enable" : "Disable"}</button>
+            <button onClick={savePayment} disabled={paySaving} className="px-6 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>{paySaving ? "Saving..." : "Save"}</button>
+          </div>
+        )}
+
+        {tab === "cloudinary" && (
+          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg">
+            <h3 className="font-semibold mb-4 flex items-center gap-2"><Cloud className="w-5 h-5 text-blue-400" /> Cloudinary Upload Config</h3>
+            <p className="text-xs text-white/50 mb-3">All payment screenshots upload to this Cloudinary account using preset <code className="bg-white/10 px-1.5 py-0.5 rounded">privacy_unsigned</code>.</p>
+            <label className="text-xs text-white/50 mb-1 block">Cloud Name</label>
+            <input value={cloudName} onChange={(e) => setCloudName(e.target.value)} placeholder="your-cloud-name" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none mb-4" />
+            <button onClick={saveCloudinary} disabled={cloudSaving} className="px-6 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>{cloudSaving ? "Saving..." : "Save"}</button>
+          </div>
+        )}
+
+        {tab === "tutorials" && (
+          <div className="space-y-5 max-w-3xl">
+            <div className="p-5 rounded-2xl bg-white/5 border border-white/10">
+              <h3 className="font-semibold mb-4 flex items-center gap-2"><Video className="w-5 h-5 text-purple-400" /> Add Tutorial</h3>
+              <div className="space-y-3">
+                <input value={tTitle} onChange={(e) => setTTitle(e.target.value)} placeholder="Title" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+                <input value={tThumb} onChange={(e) => setTThumb(e.target.value)} placeholder="Thumbnail URL (image)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+                <input value={tVideo} onChange={(e) => setTVideo(e.target.value)} placeholder="Video URL (.mp4 / .webm)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+                <button onClick={addTutorial} disabled={tSaving} className="px-6 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>{tSaving ? "Adding..." : "Add Tutorial"}</button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {tutorials.map((t) => (
+                <div key={t.id} className="p-3 rounded-2xl bg-white/5 border border-white/10">
+                  {t.thumbnail && <img src={t.thumbnail} alt="" className="w-full h-32 object-cover rounded-xl mb-2" />}
+                  <p className="font-semibold text-sm mb-1 line-clamp-2">{t.title}</p>
+                  <p className="text-[10px] text-white/30 truncate mb-2">{t.videoUrl}</p>
+                  <button onClick={() => deleteTutorial(t.id)} className="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs flex items-center gap-1 hover:bg-red-500/30"><Trash2 className="w-3 h-3" /> Delete</button>
                 </div>
               ))}
             </div>
-          </>
+          </div>
         )}
 
         {tab === "users" && (
@@ -185,21 +346,15 @@ const Admin: React.FC = () => {
               <input type="checkbox" checked={annEnabled} onChange={(e) => setAnnEnabled(e.target.checked)} className="accent-green-500 w-4 h-4" />
               <label className="text-sm text-white/70">Enable announcement</label>
             </div>
-            <div className="mb-3">
-              <label className="text-xs text-white/50 mb-1 block">Message Text</label>
-              <textarea value={annText} onChange={(e) => setAnnText(e.target.value)} placeholder="Announcement message..." rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none resize-none" />
-            </div>
-            <div className="mb-4">
-              <label className="text-xs text-white/50 mb-1 block">Link URL (optional)</label>
-              <input type="url" value={annUrl} onChange={(e) => setAnnUrl(e.target.value)} placeholder="https://..." className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none" />
-            </div>
+            <textarea value={annText} onChange={(e) => setAnnText(e.target.value)} placeholder="Announcement message..." rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none resize-none mb-3" />
+            <input type="url" value={annUrl} onChange={(e) => setAnnUrl(e.target.value)} placeholder="https://... (optional)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none mb-4" />
             <button onClick={saveAnnouncement} disabled={annSaving} className="px-6 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>{annSaving ? "Saving..." : "Save"}</button>
           </div>
         )}
 
         {tab === "custom" && (
           <div className="max-w-lg">
-            <h3 className="font-semibold mb-4 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-purple-400" /> Custom Plan Management</h3>
+            <h3 className="font-semibold mb-4 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-purple-400" /> Custom Plan / Message</h3>
             {cpStep === 1 && (
               <div className="p-5 rounded-2xl bg-white/5 border border-white/10">
                 <label className="text-sm font-medium mb-2 block">Enter User UID (8-digit)</label>
@@ -213,7 +368,6 @@ const Admin: React.FC = () => {
               <div className="space-y-4">
                 <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
                   <p className="text-sm text-white/70 mb-1">Email: <span className="text-white">{cpUser.email}</span></p>
-                  <p className="text-sm text-white/70">Joined: <span className="text-white">{formatDate(cpUser.createdAt)}</span></p>
                   <p className="text-sm text-white/70">Current Plan: <span className="text-white">{cpUser.planName}</span></p>
                 </div>
                 <div className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-4">
@@ -256,18 +410,25 @@ const Admin: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div><span className="text-white/40">UID:</span> <span className="font-mono">{app.uid}</span></div>
                     <div><span className="text-white/40">Name:</span> {app.fullName}</div>
-                    <div><span className="text-white/40">Gmail:</span> {app.gmail}</div>
                     <div><span className="text-white/40">Company:</span> {app.companyName || "-"}</div>
                     <div><span className="text-white/40">Credits:</span> {app.creditsRequired}</div>
-                    <div><span className="text-white/40">Date:</span> {formatDate(app.joinDate)}</div>
+                    <div className="col-span-2"><span className="text-white/40">Email:</span> {app.gmail}</div>
+                    {app.description && <div className="col-span-2 mt-1 p-2 rounded-lg bg-white/5 text-white/70 text-xs">{app.description}</div>}
                   </div>
-                  {app.description && <p className="text-xs text-white/50 mt-2 border-t border-white/5 pt-2">{app.description}</p>}
                 </div>
               ))}
             </div>
           </div>
         )}
       </div>
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div onClick={() => setLightbox("")} className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center p-4 cursor-pointer">
+          <img src={lightbox} alt="Receipt full" className="max-h-full max-w-full rounded-xl" />
+          <button className="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white"><X className="w-5 h-5" /></button>
+        </div>
+      )}
     </div>
   );
 };
