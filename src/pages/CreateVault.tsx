@@ -124,7 +124,7 @@ const CreateVault: React.FC = () => {
   const hasEnoughCredits = (userData.credits || 0) >= requiredCredits;
 
   if (createdVaultId) {
-    const vaultUrl = `https://secret-gpv.vercel.app/#/v/${createdVaultId}`;
+    const vaultUrl = `https://secretgpv.vercel.app/#/v/${createdVaultId}`;
     return (
       <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
         <h2 className="text-2xl font-bold text-white mb-2">Vault Created! 🎉</h2>
