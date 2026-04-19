@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-shim";
 import { Shield, Lock, Eye, Zap, QrCode, Gift, HelpCircle } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 

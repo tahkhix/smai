@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-shim";
 
 const Privacy: React.FC = () => (
   <div className="min-h-screen bg-[#0f172a] text-white px-4 py-16">

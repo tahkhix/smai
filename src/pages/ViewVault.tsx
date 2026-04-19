@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "@/lib/router-shim";
 import { verifyVault } from "@/lib/worker";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";

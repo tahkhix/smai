@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-shim";
 import { useAuth } from "@/contexts/AuthContext";
 import { collection, getDocs, doc, updateDoc, setDoc, serverTimestamp, onSnapshot, getDoc, addDoc, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";

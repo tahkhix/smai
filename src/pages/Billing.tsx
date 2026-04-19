@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "@/lib/router-shim";
 import { useAuth } from "@/contexts/AuthContext";
 import { redeemCode } from "@/lib/worker";
 import { doc, updateDoc, serverTimestamp } from "firebase/firestore";

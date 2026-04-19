@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "@/lib/router-shim";
 import { useAuth } from "@/contexts/AuthContext";
 import { Check } from "lucide-react";
 
