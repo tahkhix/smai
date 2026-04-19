@@ -28,7 +28,7 @@ const CreateMessage: React.FC = () => {
   if (!userData) return <OrbitalLoader />;
 
   if (createdId) {
-    const messageUrl = `https://x87.lovable.app/m/${createdId}`;
+    const messageUrl = `https://secretgpv.vercel.app/#/m/${createdId}`;
     return (
       <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
         <h2 className="text-2xl font-bold text-white mb-2">Secret Message Created! 🔒</h2>
