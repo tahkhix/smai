@@ -45,13 +45,6 @@ export async function verifyVault(vaultId: string, pin: string) {
   });
 }
 
-export async function redeemCode(code: string, uid: string) {
-  return workerFetch("/redeem", {
-    method: "POST",
-    body: JSON.stringify({ code, uid }),
-  });
-}
-
 export async function uploadToR2(file: File, fileName: string) {
   try {
     const res = await fetch(`${WORKER_URL}?file=${encodeURIComponent(fileName)}`, {
