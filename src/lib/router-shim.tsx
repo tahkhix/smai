@@ -25,10 +25,9 @@ type AnyLinkProps = React.ComponentProps<"a"> & {
 };
 
 export const Link = React.forwardRef<HTMLAnchorElement, AnyLinkProps>(
-  ({ to, replace, state, children, ...rest }, ref) => {
+  ({ to, replace, state: _state, children, ...rest }, ref) => {
     return (
-      // @ts-expect-error TanStack Link accepts string `to`
-      <TLink ref={ref} to={to} replace={replace} {...rest}>
+      <TLink ref={ref} to={to as never} replace={replace} {...(rest as object)}>
         {children}
       </TLink>
     );
@@ -126,8 +125,7 @@ export const NavLink = React.forwardRef<HTMLAnchorElement, NavLinkProps>(
     const isActive = end ? loc.pathname === to : loc.pathname === to || loc.pathname.startsWith(to + "/");
     const computed = typeof className === "function" ? className({ isActive, isPending: false }) : className;
     return (
-      // @ts-expect-error TanStack Link accepts string `to`
-      <TLink ref={ref} to={to} className={computed} {...rest}>
+      <TLink ref={ref} to={to as never} className={computed} {...(rest as object)}>
         {children}
       </TLink>
     );
