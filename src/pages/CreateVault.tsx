@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+Import React, { useState, useCallback } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadToR2 } from "@/lib/worker";
 import { doc, setDoc, updateDoc, increment, serverTimestamp } from "firebase/firestore";
@@ -7,60 +7,7 @@ import { db } from "@/lib/firebase";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
-import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Zap } from "lucide-react";
-// 1. Framer Motion import karein (Ultra stylish animations ke liye)
-import { motion, AnimatePresence } from "framer-motion";
-
-// -- Branded Loader Component for QR Box --
-const BrandedQRLoader: React.FC = () => (
-  <div className="relative flex items-center justify-center w-32 h-32">
-    {/* Outer Glowing Ring */}
-    <motion.div
-      animate={{
-        rotate: 360,
-        scale: [1, 1.1, 1],
-        opacity: [0.3, 0.8, 0.3]
-      }}
-      transition={{
-        duration: 3,
-        repeat: Infinity,
-        ease: "linear"
-      }}
-      className="absolute inset-0 rounded-full border-2 border-dashed border-green-500/50"
-      style={{ boxShadow: "0 0 20px 5px rgba(34,197,94,0.3)" }}
-    />
-    
-    {/* Inner Rotating Logo (Zap icon as placeholder logo) */}
-    <motion.div
-      animate={{
-        rotate: -360,
-        y: [0, -10, 0]
-      }}
-      transition={{
-        rotate: { duration: 5, repeat: Infinity, ease: "linear" },
-        y: { duration: 2, repeat: Infinity, ease: "easeInOut" }
-      }}
-      className="relative z-10 p-4 rounded-full bg-green-950/50 border border-green-500/50"
-    >
-      <Zap className="w-8 h-8 text-green-400" />
-    </motion.div>
-    
-    {/* Scanning Beam Effect */}
-    <motion.div
-      animate={{
-        y: [-60, 60, -60],
-        opacity: [0, 1, 0]
-      }}
-      transition={{
-        duration: 1.5,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }}
-      className="absolute top-1/2 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-green-400 to-transparent"
-      style={{ boxShadow: "0 0 15px 2px rgba(34,197,94,0.8)" }}
-    />
-  </div>
-);
+import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2 } from "lucide-react";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -121,21 +68,6 @@ const CreateVault: React.FC = () => {
   const [createdReminderText, setCreatedReminderText] = useState("");
   const [createdShortCode, setCreatedShortCode] = useState<string | undefined>(undefined);
 
-  // New state to manage when the QR code component is "fully" loaded
-  const [qrLoaded, setQrLoaded] = useState(false);
-
-  // Effect to simulate dynamic loading of the QR code after the vault creation screen appears
-  useEffect(() => {
-    if (createdVaultId) {
-      // Small artificial delay to let the animation start before loading the actual QR.
-      // 1.2 seconds allows the "branded unboxing" feeling.
-      const timer = setTimeout(() => {
-        setQrLoaded(true); 
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [createdVaultId]);
-
   if (!userData) return <OrbitalLoader />;
 
   const uploadSingleImage = async (img: ImageUploadState, idx: number, vaultId: string): Promise<ImageUploadState> => {
@@ -191,129 +123,22 @@ const CreateVault: React.FC = () => {
   const requiredCredits = images.filter((i) => i.status === "success").length;
   const hasEnoughCredits = (userData.credits || 0) >= requiredCredits;
 
-  // -- REDESIGNED ULTRA STYLISH RESULT SCREEN --
   if (createdVaultId) {
     const vaultUrl = `https://secret-gpv.vercel.app/#/v/${createdVaultId}`;
     return (
-      <div className="min-h-screen bg-[#060a12] flex flex-col items-center justify-center px-4 relative overflow-hidden">
-        {/* Absolute Branded Background Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-green-600/10 rounded-full blur-[100px] pointer-events-none" />
-
-        {/* 1. Page Reveal Animation */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} // Custom "out-back" cubic bezier
-          className="relative z-10 flex flex-col items-center max-w-lg w-full"
-        >
-          {/* Header */}
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.5, type: "spring", stiffness: 100 }}
-            className="flex items-center gap-3 mb-2"
-          >
-            <div className="p-2 rounded-xl bg-green-500/10 border border-green-500/30">
-              <Check className="w-6 h-6 text-green-400" />
-            </div>
-            <h2 className="text-3xl font-extrabold text-white tracking-tight">Vault Created! 🎉</h2>
-          </motion.div>
-          <p className="text-white/60 text-base mb-8 text-center px-4">Share this exclusive QR code for immediate access to your private photos.</p>
-
-          {/* 2. Branded "Unboxing" QR Box Animation */}
-          <motion.div
-            layout // Framer Motion 2.0 Magic for smooth layout changes
-            initial={{ opacity: 0, scale: 0.7, rotateX: 40 }}
-            animate={{ opacity: 1, scale: 1, rotateX: 0 }}
-            transition={{ 
-              delay: 0.5, 
-              duration: 0.8, 
-              type: "spring", 
-              stiffness: 70, 
-              damping: 15,
-            }}
-            style={{ perspective: 1000 }} // Gives depth
-            className="relative w-full aspect-[4/5] max-w-sm rounded-[32px] overflow-hidden group shadow-2xl"
-          >
-            {/* White Box Background with subtle texture/gradient */}
-            <div className="absolute inset-0 bg-white shadow-xl" />
-            <div className="absolute inset-0 bg-[linear-gradient(170deg,#ffffff, #f1f5f9)]" />
-
-            {/* Content within the White Box */}
-            <div className="relative z-10 h-full w-full p-8 flex flex-col">
-              
-              {/* Conditional Rendering between Ultra Loader & Real QR */}
-              <AnimatePresence mode="wait">
-                {!qrLoaded ? (
-                  // The Ultra Stylish Branded Loader while QR is "preparing"
-                  <motion.div
-                    key="loader"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.4 }}
-                    className="flex-grow flex items-center justify-center"
-                  >
-                    <BrandedQRLoader />
-                  </motion.div>
-                ) : (
-                  // The Real QR Card fades in like magic
-                  <motion.div
-                    key="qr"
-                    initial={{ opacity: 0, scale: 1.1, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ duration: 0.7, ease: [0.19, 1, 0.22, 1], delay: 0.2 }} // Power4 Cubic bezier
-                    className="flex-grow flex flex-col h-full"
-                  >
-                    <QRCodeCard 
-                      vaultId={createdVaultId} 
-                      reminderText={createdReminderText} 
-                      shortCode={createdShortCode} 
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-
-          {/* 3. Button Sequence Animation */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.6, duration: 0.5 }}
-            className="flex flex-col sm:flex-row gap-4 mt-10 w-full px-6"
-          >
-            <button
-              onClick={() => navigate(`/v/${createdVaultId}`)}
-              className="flex-1 flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl font-semibold text-white transition-all hover:scale-[1.03] active:scale-[0.98]"
-              style={{
-                background: "linear-gradient(135deg, #22c55e, #16a34a)",
-                boxShadow: "0 10px 30px rgba(22,163,74,0.4)"
-              }}
-            >
-              <Eye className="w-5 h-5" /> View Vault
-            </button>
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(vaultUrl);
-                toast.success("Vault link copied!");
-              }}
-              className="flex-1 flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl font-semibold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition active:scale-[0.98]"
-            >
-              <Copy className="w-5 h-5" /> Copy URL
-            </button>
-          </motion.div>
-
-          <motion.button
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 2.1, duration: 0.5 }}
-            onClick={() => navigate("/dashboard")}
-            className="mt-8 px-6 py-2 rounded-full text-white/40 hover:text-white/60 hover:bg-white/5 transition text-sm"
-          >
-            ← Back to Dashboard
-          </motion.button>
-        </motion.div>
+      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
+        <h2 className="text-2xl font-bold text-white mb-2">Vault Created! 🎉</h2>
+        <p className="text-white/50 text-sm mb-4">Share the QR code to give access</p>
+        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
+        <div className="flex gap-3 mt-6 animate-fade-in">
+          <button onClick={() => navigate(`/v/${createdVaultId}`)} className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition hover:scale-[1.02]" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
+            <Eye className="w-4 h-4" /> View Vault
+          </button>
+          <button onClick={() => { navigator.clipboard.writeText(vaultUrl); toast.success("Vault link copied!"); }} className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-white/10 hover:bg-white/20 transition hover:scale-[1.02]">
+            <Copy className="w-4 h-4" /> Copy URL
+          </button>
+        </div>
+        <button onClick={() => navigate("/dashboard")} className="mt-4 px-6 py-3 rounded-xl bg-white/5 text-white/50 hover:bg-white/10 transition text-sm">Back to Dashboard</button>
       </div>
     );
   }
@@ -372,14 +197,13 @@ const CreateVault: React.FC = () => {
 
   if (creating) return <OrbitalLoader text="Creating vault..." />;
 
-  // Pura Create Form unchanged rahega (upar wala hiss)
   return (
-    <div className="min-h-screen bg-[#0f172a] text-white px-4 py-8 relative overflow-hidden">
+    <div className="min-h-screen bg-[#0f172a] text-white px-4 py-8">
       <div className="max-w-lg mx-auto">
         <button onClick={() => navigate("/dashboard")} className="text-white/50 hover:text-white text-sm mb-6">← Back to Dashboard</button>
         <h1 className="text-2xl font-bold mb-6">Create New Vault</h1>
 
-        {/* Upload section unchanged */}
+        {/* Upload */}
         <div className="mb-6">
           <label className="block text-sm font-medium mb-2">Photos</label>
           <label className="flex flex-col items-center gap-2 p-8 rounded-2xl border-2 border-dashed border-white/20 hover:border-green-500/50 cursor-pointer transition">
@@ -394,14 +218,14 @@ const CreateVault: React.FC = () => {
 
           {images.length > 0 && (
             <>
-              {/* Upload status unchanged */}
+              {/* Upload status */}
               <div className="mt-3 flex items-center gap-2">
                 {allUploaded && <span className="flex items-center gap-1 text-green-400 text-xs"><Check className="w-3.5 h-3.5" /> All {images.length} images uploaded successfully</span>}
                 {hasFailed && <span className="flex items-center gap-1 text-red-400 text-xs"><AlertTriangle className="w-3.5 h-3.5" /> Some images failed</span>}
                 {uploading && <span className="flex items-center gap-1 text-blue-400 text-xs"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading...</span>}
               </div>
 
-              {/* Image grid preview unchanged */}
+              {/* Image grid preview */}
               <div className="mt-3 grid grid-cols-4 gap-2">
                 {images.map((img, i) => (
                   <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
@@ -432,22 +256,25 @@ const CreateVault: React.FC = () => {
           )}
         </div>
 
-        {/* Form fields unchanged */}
+        {/* PIN */}
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2">Vault PIN</label>
           <input type="password" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Enter 4+ digit PIN" maxLength={8} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none" />
         </div>
 
+        {/* View Limit */}
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2">View Limit: {viewLimit}</label>
           <input type="range" min={1} max={50} value={viewLimit} onChange={(e) => setViewLimit(Number(e.target.value))} className="w-full accent-green-500" />
         </div>
 
+        {/* Never Expire */}
         <div className="flex items-center gap-3 mb-4 bg-white/5 p-4 rounded-xl">
           <input type="checkbox" checked={neverExpire} onChange={(e) => setNeverExpire(e.target.checked)} className="accent-green-500 w-4 h-4" />
           <label className="text-sm text-white/70">Never expire</label>
         </div>
 
+        {/* Expiry */}
         {!neverExpire && (
           <div className="mb-4">
             <label className="block text-sm font-medium mb-2">Expiry: {expiryValue} {expiryUnit}</label>
@@ -462,16 +289,19 @@ const CreateVault: React.FC = () => {
           </div>
         )}
 
+        {/* Reminder Text */}
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2">QR Reminder Text</label>
           <input type="text" value={reminderText} onChange={(e) => setReminderText(e.target.value)} placeholder="Custom reminder text for QR card" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none text-sm" maxLength={100} />
         </div>
 
+        {/* Self Destruct */}
         <div className="flex items-center gap-3 mb-4 bg-white/5 p-4 rounded-xl">
           <input type="checkbox" checked={selfDestruct} onChange={(e) => setSelfDestruct(e.target.checked)} className="accent-green-500 w-4 h-4" />
           <label className="text-sm text-white/70">Self-destruct after view limit reached</label>
         </div>
 
+        {/* Download Toggle */}
         <div className="flex items-center gap-3 mb-8 bg-white/5 p-4 rounded-xl">
           <input type="checkbox" checked={downloadAllowed} onChange={(e) => setDownloadAllowed(e.target.checked)} className="accent-green-500 w-4 h-4" />
           <label className="text-sm text-white/70">Allow photo downloads</label>
@@ -486,7 +316,7 @@ const CreateVault: React.FC = () => {
           <button
             onClick={handleCreate}
             disabled={!allUploaded || !hasEnoughCredits || images.length === 0}
-            className="w-full py-3.5 rounded-xl font-bold text-white transition hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+            className="w-full py-3.5 rounded-xl font-bold text-white transition hover:scale-[1.01] disabled:opacity-50"
             style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", boxShadow: "0 10px 30px rgba(22,163,74,0.3)" }}
           >
             Create Vault ({requiredCredits || 0} Credit{requiredCredits > 1 ? "s" : ""})
