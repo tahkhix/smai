@@ -7,7 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import SecurityOverlay from "@/components/SecurityOverlay";
 import AnnouncementBanner from "@/components/AnnouncementBanner";
-import AdminMessageInbox from "@/components/AdminMessageInbox";
+
 
 import appCss from "../styles.css?url";
 
@@ -89,7 +89,7 @@ function RootComponent() {
         <AuthProvider>
           <SecurityOverlay />
           <AnnouncementBanner />
-          <AdminMessageInbox />
+          
           <Outlet />
           <Toaster />
           <Sonner position="top-center" />
