@@ -53,6 +53,12 @@ export const Route = createRootRoute({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@SecretGPV" },
+      { name: "twitter:title", content: "SecretGPV – Private Photo Sharing Vault" },
+      { name: "description", content: "SecretGPV is a full-stack system for plan activation via manual payment and admin approval." },
+      { property: "og:description", content: "SecretGPV is a full-stack system for plan activation via manual payment and admin approval." },
+      { name: "twitter:description", content: "SecretGPV is a full-stack system for plan activation via manual payment and admin approval." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/ee9b00fd-7b06-4cac-aeed-08b243efbc7d/id-preview-7ac6c124--21704e1b-56db-4b29-8256-a8a852c2a781.lovable.app-1776567788468.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/ee9b00fd-7b06-4cac-aeed-08b243efbc7d/id-preview-7ac6c124--21704e1b-56db-4b29-8256-a8a852c2a781.lovable.app-1776567788468.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
