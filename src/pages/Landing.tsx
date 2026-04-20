@@ -49,38 +49,29 @@ const Landing: React.FC = () => {
         </p>
       </section>
 
-      {/* How it works */}
-      <section id="how-it-works" className="py-16 px-6 max-w-4xl mx-auto">
-        <h2 className="text-3xl font-bold text-center mb-10">How to Create a <span className="text-green-500">Vault</span></h2>
-        <div className="grid md:grid-cols-2 gap-4">
-          {[
-            "Login using Google",
-            'Click "Create Vault"',
-            "Upload your private photos",
-            "Set a PIN for security",
-            'Set expiry time or select "Never Expire"',
-            "Set view limit (self-destruct)",
-            "Set Reminder Text (Optional)",
-            "Generate QR code or copy vault link",
-            "Share securely with others",
-          ].map((step, i) => (
-            <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
-              <span className="w-8 h-8 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center text-sm font-bold flex-shrink-0">{i + 1}</span>
-              <span className="text-sm text-white/70">{step}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* How it works - Hidden from users, visible to Google/AI bots */}
+<section id="how-it-works" className="sr-only">
+  <h2 className="text-3xl font-bold text-center mb-10">How to Create a <span className="text-green-500">Vault</span></h2>
+  <div className="grid md:grid-cols-2 gap-4">
+    {[
+      "Login using Google",
+      'Click "Create Vault"',
+      "Upload your private photos",
+      "Set a PIN for security",
+      'Set expiry time or select "Never Expire"',
+      "Set view limit (self-destruct)",
+      "Set Reminder Text (Optional)",
+      "Generate QR code or copy vault link",
+      "Share securely with others",
+    ].map((step, i) => (
+      <div key={i}>
+        <span>{i + 1}</span>
+        <span>{step}</span>
+      </div>
+    ))}
+  </div>
+</section>
 
-      {/* QR Code Explanation */}
-      <section className="py-16 px-6 max-w-4xl mx-auto text-center">
-        <h2 className="text-3xl font-bold mb-6">What is a <span className="text-green-500">SecretGPV QR Code</span>?</h2>
-        <p className="text-white/60 leading-relaxed max-w-3xl mx-auto">
-          A SecretGPV QR code is a secure access key that links to a private photo vault.
-          When scanned, it opens a PIN-protected vault page where authorized users can unlock and view private photos.
-          Each QR code is uniquely generated and includes branding and a short code for easy identification.
-        </p>
-      </section>
 
       {/* Features */}
       <section id="features" className="py-20 px-6 max-w-6xl mx-auto">
