@@ -475,6 +475,7 @@ const ImageEditMode: React.FC<{ vault: Vault; pin: string; onClose: () => void }
 
 const MyVaults: React.FC = () => {
   const { userData } = useAuth();
+  const isFree = useFreePlan();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"recent" | "all">("recent");
@@ -484,6 +485,7 @@ const MyVaults: React.FC = () => {
   const [pinVerifyVault, setPinVerifyVault] = useState<Vault | null>(null);
   const [imageEditVault, setImageEditVault] = useState<Vault | null>(null);
   const [editPin, setEditPin] = useState<string>("");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   useEffect(() => {
     if (!userData?.uid) return;
@@ -549,7 +551,7 @@ const MyVaults: React.FC = () => {
         ) : (
           <div className="space-y-4">
             {displayVaults.map((v) => (
-              <VaultCard key={v.id} vault={v} onEdit={setEditVault} onImageEdit={(v) => setPinVerifyVault(v)} />
+              <VaultCard key={v.id} vault={v} onEdit={setEditVault} onImageEdit={(v) => setPinVerifyVault(v)} onLockedAction={() => setUpgradeOpen(true)} isFree={isFree} />
             ))}
           </div>
         )}
@@ -557,6 +559,7 @@ const MyVaults: React.FC = () => {
         {editVault && <EditVaultModal vault={editVault} onClose={() => setEditVault(null)} />}
         {pinVerifyVault && <PinVerifyModal vault={pinVerifyVault} onClose={() => setPinVerifyVault(null)} onSuccess={(pin) => { setEditPin(pin); setImageEditVault(pinVerifyVault); setPinVerifyVault(null); }} />}
         {imageEditVault && <ImageEditMode vault={imageEditVault} pin={editPin} onClose={() => { setImageEditVault(null); setEditPin(""); }} />}
+        <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
       </div>
     </div>
   );
