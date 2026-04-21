@@ -8,6 +8,7 @@ const TutorialPlayer: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const playerRef = useRef<HTMLDivElement>(null); // Ref for the custom frame
   const [tutorial, setTutorial] = useState<{ title: string; videoUrl: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -20,11 +21,11 @@ const TutorialPlayer: React.FC = () => {
   }, [id]);
 
   // Double Tap Logic (10 sec Forward/Backward)
-  const handleVideoClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handlePlayerClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!videoRef.current) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left; // Click position within the player
+    const x = e.clientX - rect.left; // Click position within the player frame
     const width = rect.width;
 
     if (e.detail === 2) { // Check for double click
@@ -40,39 +41,43 @@ const TutorialPlayer: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0f172a] text-white flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 bg-black/20 backdrop-blur-md border-b border-white/10">
-        <button onClick={() => navigate("/tutorials")} className="flex items-center gap-2 text-white/60 hover:text-green-400 transition">
-          <ArrowLeft className="w-5 h-5" /> Back
+      {/* Header - Transparent overlay on mobile, solid on desktop */}
+      <div className="fixed top-0 left-0 right-0 flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-black/30 backdrop-blur-md border-b border-white/5 z-50">
+        <button onClick={() => navigate("/tutorials")} className="flex items-center gap-2 text-white/70 hover:text-green-400 transition text-sm sm:text-base">
+          <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" /> Back
         </button>
-        {tutorial && <h2 className="text-lg font-medium">{tutorial.title}</h2>}
-        <div className="w-20" />
+        {tutorial && <h2 className="text-sm sm:text-lg font-medium truncate px-3">{tutorial.title}</h2>}
+        <div className="w-16 sm:w-20" /> {/* Spacer */}
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-4 lg:p-10">
+      <div className="flex-1 flex items-center justify-center p-0 sm:p-4 lg:p-10 pt-20 sm:pt-24 pb-6 overflow-hidden">
         {loading ? (
           <div className="animate-pulse text-white/20">Loading Player...</div>
         ) : tutorial ? (
-          /* --- CUSTOM FRAME START --- */
+          /* --- CUSTOM RESPONSIVE FRAME START --- */
           <div 
-            className="relative w-full max-w-5xl group border-[6px] border-white/5 rounded-[2rem] overflow-hidden shadow-2xl bg-black"
-            onMouseDown={handleVideoClick} 
+            ref={playerRef}
+            className="relative w-full h-full max-w-[90vw] max-h-[80vh] flex items-center justify-center group"
+            onMouseDown={handlePlayerClick}
           >
-            {/* Glossy Overlay for Frame Effect */}
-            <div className="absolute inset-0 pointer-events-none border-[1px] border-white/10 rounded-[1.8rem] z-10"></div>
+            {/* Glossy Frame - Adaptive based on screen size */}
+            <div className="absolute inset-0 border-2 sm:border-4 md:border-[6px] border-white/10 rounded-xl sm:rounded-2xl md:rounded-[2rem] shadow-2xl bg-black pointer-events-none z-10"></div>
             
-            <video
-              ref={videoRef}
-              src={tutorial.videoUrl}
-              className="w-full aspect-video object-contain"
-              controls
-              playsInline
-              autoPlay
-              controlsList="nodownload"
-            />
+            {/* The actual video player */}
+            <div className="w-full h-full flex items-center justify-center rounded-xl sm:rounded-2xl md:rounded-[2rem] overflow-hidden">
+                <video
+                    ref={videoRef}
+                    src={tutorial.videoUrl}
+                    className="max-w-full max-h-full aspect-video object-contain"
+                    controls
+                    playsInline
+                    autoPlay
+                    controlsList="nodownload"
+                />
+            </div>
 
-            {/* Instruction Hint (Visible on hover) */}
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 px-3 py-1 rounded-full text-[10px] text-white/70 pointer-events-none">
+            {/* Instruction Hint (Visible on hover on desktop, hidden on mobile) */}
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 px-3 py-1 rounded-full text-[10px] text-white/70 pointer-events-none z-20 hidden md:block">
               Double tap sides to skip 10s
             </div>
           </div>
