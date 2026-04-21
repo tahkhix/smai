@@ -7,7 +7,9 @@ import { db } from "@/lib/firebase";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
-import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2 } from "lucide-react";
+import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles } from "lucide-react";
+import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
+import { useFreePlan } from "@/hooks/useFreePlan";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -53,6 +55,7 @@ const MAX_RETRIES = 3;
 
 const CreateVault: React.FC = () => {
   const { userData } = useAuth();
+  const isFree = useFreePlan();
   const navigate = useNavigate();
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [pin, setPin] = useState("");
@@ -62,6 +65,7 @@ const CreateVault: React.FC = () => {
   const [neverExpire, setNeverExpire] = useState(false);
   const [expiryValue, setExpiryValue] = useState(24);
   const [expiryUnit, setExpiryUnit] = useState<"minutes" | "hours" | "days">("hours");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [reminderText, setReminderText] = useState("Scan this to unlock your private vault photos");
   const [creating, setCreating] = useState(false);
   const [createdVaultId, setCreatedVaultId] = useState<string | null>(null);
