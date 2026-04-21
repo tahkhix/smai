@@ -382,6 +382,7 @@ const CreateVault: React.FC = () => {
         )}
         <p className="text-center text-xs text-white/30 mt-3">Available: {userData.credits} credits</p>
       </div>
+      <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
     </div>
   );
 };
