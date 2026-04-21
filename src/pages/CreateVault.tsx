@@ -7,7 +7,9 @@ import { db } from "@/lib/firebase";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
-import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2 } from "lucide-react";
+import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles } from "lucide-react";
+import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
+import { useFreePlan } from "@/hooks/useFreePlan";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -53,6 +55,7 @@ const MAX_RETRIES = 3;
 
 const CreateVault: React.FC = () => {
   const { userData } = useAuth();
+  const isFree = useFreePlan();
   const navigate = useNavigate();
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [pin, setPin] = useState("");
@@ -62,6 +65,7 @@ const CreateVault: React.FC = () => {
   const [neverExpire, setNeverExpire] = useState(false);
   const [expiryValue, setExpiryValue] = useState(24);
   const [expiryUnit, setExpiryUnit] = useState<"minutes" | "hours" | "days">("hours");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [reminderText, setReminderText] = useState("Scan this to unlock your private vault photos");
   const [creating, setCreating] = useState(false);
   const [createdVaultId, setCreatedVaultId] = useState<string | null>(null);
@@ -161,13 +165,18 @@ const CreateVault: React.FC = () => {
       const vaultId = sessionStorage.getItem("_pendingVaultId") || crypto.randomUUID().slice(0, 12);
       const shortCode = generateShortCode();
       const fileKeys = images.filter((i) => i.status === "success").map((i) => i.key);
-      const expiry = neverExpire ? null : new Date(Date.now() + getExpiryMs());
+
+      // 🔒 Free plan enforcement (backend-style guard)
+      const effectiveViewLimit = isFree ? 5 : viewLimit;
+      const effectiveNeverExpire = isFree ? false : neverExpire;
+      const expiryMs = isFree ? 24 * 60 * 60 * 1000 : getExpiryMs();
+      const expiry = effectiveNeverExpire ? null : new Date(Date.now() + expiryMs);
 
       await setDoc(doc(db, "vaults", vaultId), {
         ownerId: userData.uid,
         pin: String(pin),
         fileKeys,
-        viewLimit,
+        viewLimit: effectiveViewLimit,
         viewCount: 0,
         selfDestruct,
         downloadAllowed,
@@ -201,7 +210,16 @@ const CreateVault: React.FC = () => {
     <div className="min-h-screen bg-[#0f172a] text-white px-4 py-8">
       <div className="max-w-lg mx-auto">
         <button onClick={() => navigate("/dashboard")} className="text-white/50 hover:text-white text-sm mb-6">← Back to Dashboard</button>
-        <h1 className="text-2xl font-bold mb-6">Create New Vault</h1>
+        <h1 className="text-2xl font-bold mb-3">Create New Vault</h1>
+
+        {isFree && (
+          <div className="mb-6 p-3 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/20 flex items-start gap-2">
+            <Sparkles className="w-4 h-4 text-green-400 mt-0.5 shrink-0" />
+            <p className="text-xs text-green-300/90 leading-relaxed">
+              Custom View Limit, Expiry, and Full Vault Edit Mode available in <button onClick={() => navigate("/pricing")} className="underline font-semibold hover:text-green-200">Upgrade</button>
+            </p>
+          </div>
+        )}
 
         {/* Upload */}
         <div className="mb-6">
@@ -263,24 +281,64 @@ const CreateVault: React.FC = () => {
         </div>
 
         {/* View Limit */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">View Limit: {viewLimit}</label>
-          <input type="range" min={1} max={50} value={viewLimit} onChange={(e) => setViewLimit(Number(e.target.value))} className="w-full accent-green-500" />
+        <div className={`mb-4 ${isFree ? "opacity-60" : ""}`} onClick={isFree ? () => setUpgradeOpen(true) : undefined} style={isFree ? { cursor: "not-allowed" } : undefined}>
+          <label className="text-sm font-medium mb-2 flex items-center gap-2">
+            View Limit: {isFree ? 5 : viewLimit}
+            {isFree && <Lock className="w-3 h-3 text-green-400" />}
+          </label>
+          <input
+            type="range"
+            min={1}
+            max={50}
+            value={isFree ? 5 : viewLimit}
+            onChange={(e) => !isFree && setViewLimit(Number(e.target.value))}
+            disabled={isFree}
+            className="w-full accent-green-500 disabled:cursor-not-allowed"
+            style={isFree ? { pointerEvents: "none" } : undefined}
+          />
         </div>
 
         {/* Never Expire */}
-        <div className="flex items-center gap-3 mb-4 bg-white/5 p-4 rounded-xl">
-          <input type="checkbox" checked={neverExpire} onChange={(e) => setNeverExpire(e.target.checked)} className="accent-green-500 w-4 h-4" />
-          <label className="text-sm text-white/70">Never expire</label>
+        <div
+          className={`flex items-center gap-3 mb-4 bg-white/5 p-4 rounded-xl ${isFree ? "opacity-60" : ""}`}
+          onClick={isFree ? () => setUpgradeOpen(true) : undefined}
+          style={isFree ? { cursor: "not-allowed" } : undefined}
+        >
+          <input
+            type="checkbox"
+            checked={isFree ? false : neverExpire}
+            onChange={(e) => !isFree && setNeverExpire(e.target.checked)}
+            disabled={isFree}
+            className="accent-green-500 w-4 h-4 disabled:cursor-not-allowed"
+          />
+          <label className="text-sm text-white/70 flex items-center gap-2">
+            Never expire {isFree && <Lock className="w-3 h-3 text-green-400" />}
+          </label>
         </div>
 
         {/* Expiry */}
-        {!neverExpire && (
-          <div className="mb-4">
-            <label className="block text-sm font-medium mb-2">Expiry: {expiryValue} {expiryUnit}</label>
-            <div className="flex gap-2">
-              <input type="range" min={1} max={expiryUnit === "minutes" ? 60 : expiryUnit === "hours" ? 168 : 30} value={expiryValue} onChange={(e) => setExpiryValue(Number(e.target.value))} className="flex-1 accent-green-500" />
-              <select value={expiryUnit} onChange={(e) => setExpiryUnit(e.target.value as any)} className="bg-white/5 border border-white/10 rounded-xl px-2 py-1 text-sm text-white outline-none">
+        {(isFree || !neverExpire) && (
+          <div className={`mb-4 ${isFree ? "opacity-60" : ""}`} onClick={isFree ? () => setUpgradeOpen(true) : undefined} style={isFree ? { cursor: "not-allowed" } : undefined}>
+            <label className="text-sm font-medium mb-2 flex items-center gap-2">
+              Expiry: {isFree ? "24 hours (fixed)" : `${expiryValue} ${expiryUnit}`}
+              {isFree && <Lock className="w-3 h-3 text-green-400" />}
+            </label>
+            <div className="flex gap-2" style={isFree ? { pointerEvents: "none" } : undefined}>
+              <input
+                type="range"
+                min={1}
+                max={isFree ? 24 : (expiryUnit === "minutes" ? 60 : expiryUnit === "hours" ? 168 : 30)}
+                value={isFree ? 24 : expiryValue}
+                onChange={(e) => !isFree && setExpiryValue(Number(e.target.value))}
+                disabled={isFree}
+                className="flex-1 accent-green-500 disabled:cursor-not-allowed"
+              />
+              <select
+                value={isFree ? "hours" : expiryUnit}
+                onChange={(e) => !isFree && setExpiryUnit(e.target.value as any)}
+                disabled={isFree}
+                className="bg-white/5 border border-white/10 rounded-xl px-2 py-1 text-sm text-white outline-none disabled:cursor-not-allowed"
+              >
                 <option value="minutes">Min</option>
                 <option value="hours">Hrs</option>
                 <option value="days">Days</option>
@@ -324,6 +382,7 @@ const CreateVault: React.FC = () => {
         )}
         <p className="text-center text-xs text-white/30 mt-3">Available: {userData.credits} credits</p>
       </div>
+      <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
     </div>
   );
 };

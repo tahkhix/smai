@@ -7,7 +7,9 @@ import { uploadToR2, deleteFromR2, verifyVault } from "@/lib/worker";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
-import { Eye, Clock, QrCode, EyeOff, Pause, Play, Timer, Trash2, Edit, Share2, X, Search, Copy, RefreshCw, ArrowLeft, ImagePlus, Loader2 } from "lucide-react";
+import { Eye, Clock, QrCode, EyeOff, Pause, Play, Timer, Trash2, Edit, Share2, X, Search, Copy, RefreshCw, ArrowLeft, ImagePlus, Loader2, Lock } from "lucide-react";
+import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
+import { useFreePlan } from "@/hooks/useFreePlan";
 
 // Worker URL consistent with ViewVault logic
 const WORKER_URL = "https://secretgpv.janikamo465.workers.dev";
@@ -65,7 +67,7 @@ function useCountdown(target: Date | null) {
 
 // --- Components ---
 
-const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImageEdit: (vault: Vault) => void }> = ({ vault, onEdit, onImageEdit }) => {
+const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImageEdit: (vault: Vault) => void; onLockedAction: () => void; isFree: boolean }> = ({ vault, onEdit, onImageEdit, onLockedAction, isFree }) => {
   const [showPin, setShowPin] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const expiryDate = getExpiryDate(vault.expiry);
@@ -152,11 +154,21 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
                 {stopped ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
                 {stopped ? "Resume" : "Stop"}
               </button>
-              <button onClick={() => onEdit(vault)} className="inline-flex items-center gap-1 text-[10px] text-white/40 hover:text-white bg-white/5 px-2 py-1 rounded-lg">
-                <Edit className="w-3 h-3" /> Edit
+              <button
+                onClick={() => isFree ? onLockedAction() : onEdit(vault)}
+                className={`inline-flex items-center gap-1 text-[10px] bg-white/5 px-2 py-1 rounded-lg ${isFree ? "text-white/30 hover:text-white/50" : "text-white/40 hover:text-white"}`}
+                style={isFree ? { cursor: "not-allowed" } : undefined}
+                title={isFree ? "Upgrade required" : "Edit vault"}
+              >
+                <Edit className="w-3 h-3" /> Edit {isFree && <Lock className="w-2.5 h-2.5 text-green-400" />}
               </button>
-              <button onClick={() => onImageEdit(vault)} className="inline-flex items-center gap-1 text-[10px] text-purple-400 hover:text-purple-300 bg-purple-500/10 px-2 py-1 rounded-lg">
-                <ImagePlus className="w-3 h-3" /> Images
+              <button
+                onClick={() => isFree ? onLockedAction() : onImageEdit(vault)}
+                className={`inline-flex items-center gap-1 text-[10px] bg-purple-500/10 px-2 py-1 rounded-lg ${isFree ? "text-purple-400/50 hover:text-purple-400/70" : "text-purple-400 hover:text-purple-300"}`}
+                style={isFree ? { cursor: "not-allowed" } : undefined}
+                title={isFree ? "Upgrade required" : "Edit images"}
+              >
+                <ImagePlus className="w-3 h-3" /> Images {isFree && <Lock className="w-2.5 h-2.5 text-green-400" />}
               </button>
             </>
           )}
@@ -463,6 +475,7 @@ const ImageEditMode: React.FC<{ vault: Vault; pin: string; onClose: () => void }
 
 const MyVaults: React.FC = () => {
   const { userData } = useAuth();
+  const isFree = useFreePlan();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"recent" | "all">("recent");
@@ -472,6 +485,7 @@ const MyVaults: React.FC = () => {
   const [pinVerifyVault, setPinVerifyVault] = useState<Vault | null>(null);
   const [imageEditVault, setImageEditVault] = useState<Vault | null>(null);
   const [editPin, setEditPin] = useState<string>("");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   useEffect(() => {
     if (!userData?.uid) return;
@@ -537,7 +551,7 @@ const MyVaults: React.FC = () => {
         ) : (
           <div className="space-y-4">
             {displayVaults.map((v) => (
-              <VaultCard key={v.id} vault={v} onEdit={setEditVault} onImageEdit={(v) => setPinVerifyVault(v)} />
+              <VaultCard key={v.id} vault={v} onEdit={setEditVault} onImageEdit={(v) => setPinVerifyVault(v)} onLockedAction={() => setUpgradeOpen(true)} isFree={isFree} />
             ))}
           </div>
         )}
@@ -545,6 +559,7 @@ const MyVaults: React.FC = () => {
         {editVault && <EditVaultModal vault={editVault} onClose={() => setEditVault(null)} />}
         {pinVerifyVault && <PinVerifyModal vault={pinVerifyVault} onClose={() => setPinVerifyVault(null)} onSuccess={(pin) => { setEditPin(pin); setImageEditVault(pinVerifyVault); setPinVerifyVault(null); }} />}
         {imageEditVault && <ImageEditMode vault={imageEditVault} pin={editPin} onClose={() => { setImageEditVault(null); setEditPin(""); }} />}
+        <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
       </div>
     </div>
   );
