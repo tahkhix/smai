@@ -210,7 +210,16 @@ const CreateVault: React.FC = () => {
     <div className="min-h-screen bg-[#0f172a] text-white px-4 py-8">
       <div className="max-w-lg mx-auto">
         <button onClick={() => navigate("/dashboard")} className="text-white/50 hover:text-white text-sm mb-6">← Back to Dashboard</button>
-        <h1 className="text-2xl font-bold mb-6">Create New Vault</h1>
+        <h1 className="text-2xl font-bold mb-3">Create New Vault</h1>
+
+        {isFree && (
+          <div className="mb-6 p-3 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/20 flex items-start gap-2">
+            <Sparkles className="w-4 h-4 text-green-400 mt-0.5 shrink-0" />
+            <p className="text-xs text-green-300/90 leading-relaxed">
+              Custom View Limit, Expiry, and Full Vault Edit Mode available in <button onClick={() => navigate("/pricing")} className="underline font-semibold hover:text-green-200">Upgrade</button>
+            </p>
+          </div>
+        )}
 
         {/* Upload */}
         <div className="mb-6">
