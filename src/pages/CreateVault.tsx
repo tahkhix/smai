@@ -165,13 +165,18 @@ const CreateVault: React.FC = () => {
       const vaultId = sessionStorage.getItem("_pendingVaultId") || crypto.randomUUID().slice(0, 12);
       const shortCode = generateShortCode();
       const fileKeys = images.filter((i) => i.status === "success").map((i) => i.key);
-      const expiry = neverExpire ? null : new Date(Date.now() + getExpiryMs());
+
+      // 🔒 Free plan enforcement (backend-style guard)
+      const effectiveViewLimit = isFree ? 5 : viewLimit;
+      const effectiveNeverExpire = isFree ? false : neverExpire;
+      const expiryMs = isFree ? 24 * 60 * 60 * 1000 : getExpiryMs();
+      const expiry = effectiveNeverExpire ? null : new Date(Date.now() + expiryMs);
 
       await setDoc(doc(db, "vaults", vaultId), {
         ownerId: userData.uid,
         pin: String(pin),
         fileKeys,
-        viewLimit,
+        viewLimit: effectiveViewLimit,
         viewCount: 0,
         selfDestruct,
         downloadAllowed,
