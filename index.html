@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SecretGPV – Private Photo Sharing Vault</title>
     
-    <meta name="title" content="SecretGPV – Private Photo Sharing Vault">
+    <title>SecretGPV – Private Photo Sharing Vault</title>
+    <meta name="title" content="SecretGPV – Private Photo Sharing Website">
     <meta name="description" content="SecretGPV is an ultra-secure private photo sharing platform. Share photos via QR code with PIN protection, expiry timer, and self-destruct view limits.">
     <meta name="author" content="SecretGPV Team">
     <meta name="robots" content="index, follow">
@@ -20,8 +20,6 @@
     <meta property="og:title" content="SecretGPV – Private Photo Sharing Vault">
     <meta property="og:description" content="Share private photos securely with PIN, QR code, expiry & self-destruct features.">
     <meta property="og:image" content="https://res.cloudinary.com/dutt5ibzr/image/upload/v1776318975/akexpasizhalh3zgcu8s.jpg">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
     <meta property="og:site_name" content="SecretGPV">
 
     <meta name="twitter:card" content="summary_large_image">
@@ -35,16 +33,27 @@
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "SecretGPV",
+      "alternateName": "Secret GPV",
       "url": "https://secretgpv.vercel.app",
-      "description": "SecretGPV is a secure private photo sharing platform.",
-      "publisher": {
-        "@type": "Organization",
-        "name": "SecretGPV",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://secretgpv.vercel.app/logo.png"
-        }
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://secretgpv.vercel.app/search?q={search_term_string}",
+        "query-input": "required name=search_term_string"
       }
+    }
+    </script>
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "SecretGPV",
+      "url": "https://secretgpv.vercel.app",
+      "logo": "https://secretgpv.vercel.app/logo.png",
+      "sameAs": [
+        "https://twitter.com/SecretGPV",
+        "https://www.facebook.com/SecretGPV"
+      ]
     }
     </script>
   </head>
@@ -53,4 +62,5 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
-</html>
+      </html>
+      
