@@ -12,7 +12,7 @@ interface UserEntry { uid: string; email: string; displayName: string; credits: 
 interface VaultEntry { id: string; ownerId: string; status: string; viewCount: number; }
 interface CustomApp { id: string; uid: string; fullName: string; companyName: string; creditsRequired: number; gmail: string; description: string; joinDate: any; }
 interface PlanOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; easypaisaName: string; easypaisaNumber: string; screenshotUrl: string; status: string; createdAt: any; }
-interface Tutorial { id: string; title: string; videoUrl: string; thumbnail: string; createdAt: any; }
+interface Tutorial { id: string; title: string; videoUrl?: string; videoUrlEn?: string; videoUrlUr?: string; thumbnail: string; createdAt: any; }
 
 const PLAN_CREDITS: Record<string, number> = { Pro: 500, Premium: 1200, Elite: 3500 };
 const PLAN_DAYS: Record<string, number> = { Pro: 30, Premium: 30, Elite: 30 };
@@ -60,7 +60,8 @@ const Admin: React.FC = () => {
   // Tutorial form
   const [tTitle, setTTitle] = useState("");
   const [tThumb, setTThumb] = useState("");
-  const [tVideo, setTVideo] = useState("");
+  const [tVideoEn, setTVideoEn] = useState("");
+  const [tVideoUr, setTVideoUr] = useState("");
   const [tSaving, setTSaving] = useState(false);
 
   useEffect(() => {
@@ -104,12 +105,19 @@ const Admin: React.FC = () => {
   };
 
   const addTutorial = async () => {
-    if (!tTitle.trim() || !tVideo.trim()) return toast.error("Title and video URL required");
+    if (!tTitle.trim()) return toast.error("Title required");
+    if (!tVideoEn.trim() && !tVideoUr.trim()) return toast.error("At least one video URL required");
     setTSaving(true);
     try {
-      await addDoc(collection(db, "tutorials"), { title: tTitle.trim(), videoUrl: tVideo.trim(), thumbnail: tThumb.trim(), createdAt: serverTimestamp() });
+      await addDoc(collection(db, "tutorials"), {
+        title: tTitle.trim(),
+        videoUrlEn: tVideoEn.trim() || "",
+        videoUrlUr: tVideoUr.trim() || "",
+        thumbnail: tThumb.trim(),
+        createdAt: serverTimestamp(),
+      });
       toast.success("Tutorial added!");
-      setTTitle(""); setTThumb(""); setTVideo("");
+      setTTitle(""); setTThumb(""); setTVideoEn(""); setTVideoUr("");
     } catch { toast.error("Failed"); }
     setTSaving(false);
   };
@@ -297,7 +305,15 @@ const Admin: React.FC = () => {
               <div className="space-y-3">
                 <input value={tTitle} onChange={(e) => setTTitle(e.target.value)} placeholder="Title" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
                 <input value={tThumb} onChange={(e) => setTThumb(e.target.value)} placeholder="Thumbnail URL (image)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
-                <input value={tVideo} onChange={(e) => setTVideo(e.target.value)} placeholder="Video URL (.mp4 / .webm)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+                <div>
+                  <label className="text-xs text-white/50 mb-1 block">🇬🇧 English Video URL</label>
+                  <input value={tVideoEn} onChange={(e) => setTVideoEn(e.target.value)} placeholder="https://... (.mp4 / .webm)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs text-white/50 mb-1 block">🇵🇰 Urdu Video URL</label>
+                  <input value={tVideoUr} onChange={(e) => setTVideoUr(e.target.value)} placeholder="https://... (.mp4 / .webm)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+                </div>
+                <p className="text-[11px] text-white/40">At least one video URL is required. Users will be asked to choose a language before playback.</p>
                 <button onClick={addTutorial} disabled={tSaving} className="px-6 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>{tSaving ? "Adding..." : "Add Tutorial"}</button>
               </div>
             </div>
@@ -307,7 +323,10 @@ const Admin: React.FC = () => {
                 <div key={t.id} className="p-3 rounded-2xl bg-white/5 border border-white/10">
                   {t.thumbnail && <img src={t.thumbnail} alt="" className="w-full h-32 object-cover rounded-xl mb-2" />}
                   <p className="font-semibold text-sm mb-1 line-clamp-2">{t.title}</p>
-                  <p className="text-[10px] text-white/30 truncate mb-2">{t.videoUrl}</p>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {(t.videoUrlEn || t.videoUrl) && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300">EN</span>}
+                    {t.videoUrlUr && <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-300">UR</span>}
+                  </div>
                   <button onClick={() => deleteTutorial(t.id)} className="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs flex items-center gap-1 hover:bg-red-500/30"><Trash2 className="w-3 h-3" /> Delete</button>
                 </div>
               ))}
