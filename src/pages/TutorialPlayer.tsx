@@ -33,13 +33,13 @@ const TutorialPlayer: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffering, setBuffering] = useState(true);
-
   const [volume, setVolume] = useState(1);
 
   const lang = (search.get("lang") ||
     localStorage.getItem("tutorial_lang") ||
     "en") as "en" | "ur";
 
+  // Fetch data
   useEffect(() => {
     if (!id) return;
     getDoc(doc(db, "tutorials", id)).then((snap) => {
@@ -48,6 +48,7 @@ const TutorialPlayer: React.FC = () => {
     });
   }, [id]);
 
+  // Video source
   const videoSrc = useMemo(() => {
     if (!tutorial) return "";
     const en = tutorial.videoUrlEn || tutorial.videoUrl || "";
@@ -55,29 +56,47 @@ const TutorialPlayer: React.FC = () => {
     return lang === "ur" ? ur || en : en || ur;
   }, [tutorial, lang]);
 
-  // autoplay
+  // Autoplay
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.play().catch(() => {});
     }
   }, [videoSrc]);
 
-  // fullscreen on rotate
+  // 🔥 AUTO ROTATE FULLSCREEN SYSTEM
   useEffect(() => {
-    const fn = () => {
-      const v = videoRef.current;
-      if (!v) return;
-      if (window.innerWidth > window.innerHeight) {
-        v.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
+    const handleRotate = async () => {
+      const video = videoRef.current;
+      if (!video) return;
+
+      const isLandscape = window.innerWidth > window.innerHeight;
+
+      try {
+        if (isLandscape) {
+          if (!document.fullscreenElement) {
+            await video.requestFullscreen();
+          }
+          video.style.width = "100vw";
+          video.style.height = "100vh";
+          video.style.objectFit = "cover";
+        } else {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen();
+          }
+          video.style.width = "100%";
+          video.style.height = "auto";
+          video.style.objectFit = "contain";
+        }
+      } catch (e) {}
     };
-    window.addEventListener("resize", fn);
-    return () => window.removeEventListener("resize", fn);
+
+    window.addEventListener("resize", handleRotate);
+    handleRotate();
+
+    return () => window.removeEventListener("resize", handleRotate);
   }, []);
 
-  // update progress
+  // Progress update
   const handleTimeUpdate = () => {
     const v = videoRef.current;
     if (!v) return;
@@ -85,11 +104,11 @@ const TutorialPlayer: React.FC = () => {
     setDuration(v.duration || 0);
   };
 
-  // buffering
+  // Buffering
   const handleWaiting = () => setBuffering(true);
   const handlePlaying = () => setBuffering(false);
 
-  // play pause
+  // Play/Pause
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
@@ -102,7 +121,7 @@ const TutorialPlayer: React.FC = () => {
     }
   };
 
-  // seek
+  // Seek
   const handleSeek = (e: any) => {
     const val = Number(e.target.value);
     if (videoRef.current) {
@@ -111,14 +130,14 @@ const TutorialPlayer: React.FC = () => {
     }
   };
 
-  // auto hide controls
+  // Auto hide controls
   useEffect(() => {
     if (!showControls) return;
     const t = setTimeout(() => setShowControls(false), 3000);
     return () => clearTimeout(t);
   }, [showControls]);
 
-  // gestures
+  // Gesture volume
   const startX = useRef(0);
 
   const handleTouchStart = (e: any) => {
@@ -130,7 +149,6 @@ const TutorialPlayer: React.FC = () => {
 
     if (!videoRef.current) return;
 
-    // right side = volume
     if (startX.current > window.innerWidth / 2) {
       let newVol = volume + dx / 300;
       newVol = Math.max(0, Math.min(1, newVol));
@@ -139,7 +157,7 @@ const TutorialPlayer: React.FC = () => {
     }
   };
 
-  // double tap + tap
+  // Tap + Double tap
   const handleClick = (e: any) => {
     const v = videoRef.current;
     if (!v) return;
@@ -169,7 +187,7 @@ const TutorialPlayer: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-black text-white flex flex-col">
-      {/* header */}
+      {/* Header */}
       <div className="fixed top-0 left-0 right-0 p-3 flex justify-between bg-black/40 z-50">
         <button onClick={() => navigate("/tutorials")}>
           <ArrowLeft />
@@ -178,13 +196,13 @@ const TutorialPlayer: React.FC = () => {
         <button onClick={enablePiP}>📺</button>
       </div>
 
-      {/* player */}
+      {/* Player */}
       <div className="flex-1 flex items-center justify-center pt-14">
         {loading ? (
           <p>Loading...</p>
         ) : (
           <div
-            className="relative w-full max-w-5xl"
+            className="relative w-full flex items-center justify-center"
             onClick={handleClick}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -192,21 +210,23 @@ const TutorialPlayer: React.FC = () => {
             <video
               ref={videoRef}
               src={videoSrc}
-              className="w-full max-h-[80vh] bg-black"
+              className="w-full bg-black"
               onTimeUpdate={handleTimeUpdate}
               onWaiting={handleWaiting}
               onPlaying={handlePlaying}
               playsInline
+              controlsList="nodownload noplaybackrate noremoteplayback"
+              disablePictureInPicture
             />
 
-            {/* loader */}
+            {/* Loader */}
             {buffering && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60">
                 <div className="animate-spin w-10 h-10 border-4 border-white border-t-transparent rounded-full"></div>
               </div>
             )}
 
-            {/* controls */}
+            {/* Controls */}
             {showControls && (
               <div className="absolute inset-0 bg-black/40 flex flex-col justify-between p-4">
                 <div className="flex-1 flex items-center justify-center">
