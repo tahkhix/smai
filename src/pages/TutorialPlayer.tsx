@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { ArrowLeft, Play, Pause } from "lucide-react";
+import { ArrowLeft, Play, Pause, Maximize, Minimize } from "lucide-react";
 
 interface TutorialDoc {
   title: string;
@@ -24,13 +24,18 @@ const TutorialPlayer: React.FC = () => {
 
   const [playing, setPlaying] = useState(true);
   const [showControls, setShowControls] = useState(true);
-  const [showRotateHint, setShowRotateHint] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const [brightness, setBrightness] = useState(1);
+
+  const startX = useRef(0);
+  const startY = useRef(0);
 
   const lang = (search.get("lang") ||
     localStorage.getItem("tutorial_lang") ||
     "en") as "en" | "ur";
 
-  // Fetch video
+  // Fetch
   useEffect(() => {
     if (!id) return;
     getDoc(doc(db, "tutorials", id)).then((snap) => {
@@ -51,82 +56,36 @@ const TutorialPlayer: React.FC = () => {
     videoRef.current?.play().catch(() => {});
   }, [videoSrc]);
 
-  // ✅ FIXED: SAFE FULLSCREEN ROTATION (NO CHROME ROTATE BUG)
-  useEffect(() => {
-    const handleOrientation = async () => {
-      const video = videoRef.current;
-      if (!video) return;
+  // fullscreen toggle
+  const toggleFullscreen = async () => {
+    const container = containerRef.current;
+    if (!container) return;
 
-      const isLandscape = window.innerHeight < window.innerWidth;
-
-      try {
-        if (isLandscape) {
-          // ENTER fullscreen ONLY video
-          if (video.requestFullscreen && !document.fullscreenElement) {
-            await video.requestFullscreen();
-          }
-
-          video.style.objectFit = "cover";
-          video.style.width = "100vw";
-          video.style.height = "100vh";
-
-          setShowRotateHint(false);
-        } else {
-          // EXIT fullscreen safely
-          if (document.fullscreenElement) {
-            await document.exitFullscreen();
-          }
-
-          video.style.objectFit = "contain";
-          video.style.width = "100%";
-          video.style.height = "auto";
-        }
-      } catch (e) {
-        console.log("Fullscreen error:", e);
-      }
-    };
-
-    window.addEventListener("resize", handleOrientation);
-    handleOrientation();
-
-    return () => window.removeEventListener("resize", handleOrientation);
-  }, []);
-
-  // FIX: BACK BUTTON / FULLSCREEN RESET ISSUE
-  useEffect(() => {
-    const onFullScreenChange = () => {
+    try {
       if (!document.fullscreenElement) {
-        // reset UI safely
-        if (videoRef.current) {
-          videoRef.current.style.width = "100%";
-          videoRef.current.style.height = "auto";
-          videoRef.current.style.objectFit = "contain";
-        }
+        await container.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch (e) {}
+  };
+
+  // detect exit
+  useEffect(() => {
+    const handleChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
       }
     };
 
-    document.addEventListener("fullscreenchange", onFullScreenChange);
-
+    document.addEventListener("fullscreenchange", handleChange);
     return () =>
-      document.removeEventListener("fullscreenchange", onFullScreenChange);
+      document.removeEventListener("fullscreenchange", handleChange);
   }, []);
 
-  // rotate hint (ONLY portrait)
-  useEffect(() => {
-    const isPortrait = window.innerHeight > window.innerWidth;
-
-    if (isPortrait) {
-      setShowRotateHint(true);
-
-      const t = setTimeout(() => {
-        setShowRotateHint(false);
-      }, 1200);
-
-      return () => clearTimeout(t);
-    }
-  }, [videoSrc]);
-
-  // controls
+  // play/pause
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
@@ -143,6 +102,31 @@ const TutorialPlayer: React.FC = () => {
   const handleClick = () => {
     setShowControls(true);
     togglePlay();
+  };
+
+  // 🎯 TOUCH GESTURES
+  const handleTouchStart = (e: any) => {
+    startX.current = e.touches[0].clientX;
+    startY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchMove = (e: any) => {
+    if (!videoRef.current) return;
+
+    const dy = startY.current - e.touches[0].clientY;
+    const isRightSide = startX.current > window.innerWidth / 2;
+
+    if (isRightSide) {
+      // 🔊 Volume
+      let newVol = videoRef.current.volume + dy / 300;
+      newVol = Math.max(0, Math.min(1, newVol));
+      videoRef.current.volume = newVol;
+    } else {
+      // ☀️ Brightness
+      let newBrightness = brightness + dy / 300;
+      newBrightness = Math.max(0.3, Math.min(2, newBrightness));
+      setBrightness(newBrightness);
+    }
   };
 
   return (
@@ -164,48 +148,53 @@ const TutorialPlayer: React.FC = () => {
         ) : (
           <div
             ref={containerRef}
-            className="relative w-full flex items-center justify-center"
+            className="relative w-full max-w-5xl bg-black"
             onClick={handleClick}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
           >
-            
-            {/* VIDEO */}
             <video
               ref={videoRef}
               src={videoSrc}
               className="w-full bg-black"
+              style={{ filter: `brightness(${brightness})` }}
               playsInline
               controlsList="nodownload noplaybackrate noremoteplayback"
               disablePictureInPicture
             />
 
-            {/* ROTATE ANIMATION (FIXED REAL UI) */}
-            {showRotateHint && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/70 z-50">
-                <div className="flex flex-col items-center animate-fadeInScale">
-                  
-                  <div className="w-16 h-28 border-2 border-white/40 rounded-2xl flex items-center justify-center relative">
-                    <div className="w-10 h-18 bg-white/10 rounded-lg animate-spin"></div>
-                  </div>
-
-                  <p className="text-sm text-white/70 mt-3">
-                    Rotate your device for full screen
-                  </p>
-                </div>
-              </div>
-            )}
-
             {/* CONTROLS */}
             {showControls && (
-              <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                <button
-                  className="bg-white/20 p-4 rounded-full"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    togglePlay();
-                  }}
-                >
-                  {playing ? <Pause /> : <Play />}
-                </button>
+              <div className="absolute inset-0 bg-black/30 flex flex-col justify-between p-4">
+                
+                {/* Center Play */}
+                <div className="flex-1 flex items-center justify-center">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      togglePlay();
+                    }}
+                    className="bg-white/20 p-4 rounded-full"
+                  >
+                    {playing ? <Pause /> : <Play />}
+                  </button>
+                </div>
+
+                {/* Bottom Controls */}
+                <div className="flex justify-between items-center">
+                  
+                  {/* Fullscreen */}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleFullscreen();
+                    }}
+                    className="bg-white/20 p-2 rounded-lg"
+                  >
+                    {isFullscreen ? <Minimize /> : <Maximize />}
+                  </button>
+
+                </div>
               </div>
             )}
           </div>
