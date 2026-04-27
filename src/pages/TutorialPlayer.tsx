@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { ArrowLeft, Play, Pause, Maximize, Minimize } from "lucide-react";
+import { ArrowLeft, Play, Pause, Maximize, Minimize, RotateCcw, RotateCw } from "lucide-react";
 
 interface TutorialDoc {
   title: string;
@@ -18,26 +18,25 @@ const TutorialPlayer: React.FC = () => {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastTap = useRef<number>(0);
 
   const [tutorial, setTutorial] = useState<TutorialDoc | null>(null);
   const [loading, setLoading] = useState(true);
-
   const [playing, setPlaying] = useState(true);
   const [showControls, setShowControls] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-
   const [brightness, setBrightness] = useState(1);
+  const [progress, setProgress] = useState(0);
 
   const startX = useRef(0);
   const startY = useRef(0);
 
-  const lang = (search.get("lang") ||
-    localStorage.getItem("tutorial_lang") ||
-    "en") as "en" | "ur";
+  const lang = (search.get("lang") || localStorage.getItem("tutorial_lang") || "en") as "en" | "ur";
 
-  // Fetch
+  // Fetch Data
   useEffect(() => {
     if (!id) return;
+    setLoading(true);
     getDoc(doc(db, "tutorials", id)).then((snap) => {
       if (snap.exists()) setTutorial(snap.data() as TutorialDoc);
       setLoading(false);
@@ -51,154 +50,185 @@ const TutorialPlayer: React.FC = () => {
     return lang === "ur" ? ur || en : en || ur;
   }, [tutorial, lang]);
 
-  // autoplay
+  // Auto-hide controls logic
   useEffect(() => {
-    videoRef.current?.play().catch(() => {});
-  }, [videoSrc]);
+    let timeout: NodeJS.Timeout;
+    if (showControls && playing) {
+      timeout = setTimeout(() => setShowControls(false), 3000);
+    }
+    return () => clearTimeout(timeout);
+  }, [showControls, playing]);
 
-  // fullscreen toggle
+  // Update Progress Bar
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      const p = (videoRef.current.currentTime / videoRef.current.duration) * 100;
+      setProgress(p);
+    }
+  };
+
+  // Fullscreen with Auto-Rotation
   const toggleFullscreen = async () => {
-    const container = containerRef.current;
-    if (!container) return;
+    if (!containerRef.current) return;
 
     try {
       if (!document.fullscreenElement) {
-        await container.requestFullscreen();
+        await containerRef.current.requestFullscreen();
         setIsFullscreen(true);
+        // YouTube Style: Rotate to landscape
+        if (window.screen.orientation && "lock" in window.screen.orientation) {
+          await (window.screen.orientation as any).lock("landscape").catch(() => {});
+        }
       } else {
         await document.exitFullscreen();
         setIsFullscreen(false);
+        if (window.screen.orientation && "unlock" in window.screen.orientation) {
+          window.screen.orientation.unlock();
+        }
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error(e);
+    }
   };
 
-  // detect exit
+  // Listen for manual fullscreen exit (back button or swipe)
   useEffect(() => {
-    const handleChange = () => {
-      if (!document.fullscreenElement) {
-        setIsFullscreen(false);
+    const handleFsChange = () => {
+      const isFs = !!document.fullscreenElement;
+      setIsFullscreen(isFs);
+      if (!isFs && window.screen.orientation) {
+        window.screen.orientation.unlock();
       }
     };
-
-    document.addEventListener("fullscreenchange", handleChange);
-    return () =>
-      document.removeEventListener("fullscreenchange", handleChange);
+    document.addEventListener("fullscreenchange", handleFsChange);
+    return () => document.removeEventListener("fullscreenchange", handleFsChange);
   }, []);
 
-  // play/pause
-  const togglePlay = () => {
+  // Double Tap & Single Tap Logic
+  const handleInteraction = (e: React.MouseEvent | React.TouchEvent) => {
+    const now = Date.now();
+    const DOUBLE_TAP_DELAY = 300;
     const v = videoRef.current;
     if (!v) return;
 
-    if (v.paused) {
-      v.play();
+    // Get X position for tap
+    const rect = containerRef.current!.getBoundingClientRect();
+    const clientX = 'touches' in e ? e.touches[0].clientX : (e as any).clientX;
+    const x = clientX - rect.left;
+
+    if (now - lastTap.current < DOUBLE_TAP_DELAY) {
+      // Double Tap Action
+      if (x < rect.width / 2) {
+        v.currentTime -= 10; // Rewind
+      } else {
+        v.currentTime += 10; // Forward
+      }
+      setShowControls(true);
+    } else {
+      // Single Tap Action
+      setShowControls(!showControls);
+    }
+    lastTap.current = now;
+  };
+
+  const togglePlay = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (!videoRef.current) return;
+    if (videoRef.current.paused) {
+      videoRef.current.play();
       setPlaying(true);
     } else {
-      v.pause();
+      videoRef.current.pause();
       setPlaying(false);
     }
   };
 
-  const handleClick = () => {
-    setShowControls(true);
-    togglePlay();
-  };
-
-  // 🎯 TOUCH GESTURES
-  const handleTouchStart = (e: any) => {
+  // Gesture Controls (Brightness & Volume)
+  const handleTouchStart = (e: React.TouchEvent) => {
     startX.current = e.touches[0].clientX;
     startY.current = e.touches[0].clientY;
   };
 
-  const handleTouchMove = (e: any) => {
+  const handleTouchMove = (e: React.TouchEvent) => {
     if (!videoRef.current) return;
-
     const dy = startY.current - e.touches[0].clientY;
     const isRightSide = startX.current > window.innerWidth / 2;
 
     if (isRightSide) {
-      // 🔊 Volume
-      let newVol = videoRef.current.volume + dy / 300;
-      newVol = Math.max(0, Math.min(1, newVol));
-      videoRef.current.volume = newVol;
+      let newVol = videoRef.current.volume + dy / 5000;
+      videoRef.current.volume = Math.max(0, Math.min(1, newVol));
     } else {
-      // ☀️ Brightness
-      let newBrightness = brightness + dy / 300;
-      newBrightness = Math.max(0.3, Math.min(2, newBrightness));
-      setBrightness(newBrightness);
+      let newBright = brightness + dy / 5000;
+      setBrightness(Math.max(0.3, Math.min(2, newBright)));
     }
   };
 
+  if (loading) return <div className="h-screen bg-black flex items-center justify-center text-white">Loading...</div>;
+
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col">
-      
+    <div className="h-screen bg-black text-white flex flex-col overflow-hidden">
       {/* HEADER */}
-      <div className="fixed top-0 left-0 right-0 flex justify-between p-3 bg-black/40 z-50">
-        <button onClick={() => navigate("/tutorials")}>
-          <ArrowLeft />
-        </button>
-        <span className="text-sm">{tutorial?.title}</span>
-        <div />
-      </div>
+      {!isFullscreen && (
+        <div className="p-4 flex items-center gap-4 bg-gradient-to-b from-black/80 to-transparent z-50">
+          <button onClick={() => navigate(-1)}><ArrowLeft /></button>
+          <h1 className="text-lg font-medium truncate">{tutorial?.title}</h1>
+        </div>
+      )}
 
-      {/* PLAYER */}
-      <div className="flex-1 flex items-center justify-center pt-14">
-        {loading ? (
-          <p>Loading...</p>
-        ) : (
-          <div
-            ref={containerRef}
-            className="relative w-full max-w-5xl bg-black"
-            onClick={handleClick}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-          >
-            <video
-              ref={videoRef}
-              src={videoSrc}
-              className="w-full bg-black"
-              style={{ filter: `brightness(${brightness})` }}
-              playsInline
-              controlsList="nodownload noplaybackrate noremoteplayback"
-              disablePictureInPicture
-            />
+      {/* PLAYER CONTAINER */}
+      <div 
+        ref={containerRef}
+        className={`relative flex-1 flex items-center justify-center bg-black ${isFullscreen ? 'w-screen h-screen' : ''}`}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onClick={handleInteraction}
+      >
+        <video
+          ref={videoRef}
+          src={videoSrc}
+          className="w-full max-h-full"
+          style={{ filter: `brightness(${brightness})` }}
+          playsInline
+          autoPlay
+          onTimeUpdate={handleTimeUpdate}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        />
 
-            {/* CONTROLS */}
-            {showControls && (
-              <div className="absolute inset-0 bg-black/30 flex flex-col justify-between p-4">
-                
-                {/* Center Play */}
-                <div className="flex-1 flex items-center justify-center">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      togglePlay();
-                    }}
-                    className="bg-white/20 p-4 rounded-full"
-                  >
-                    {playing ? <Pause /> : <Play />}
-                  </button>
-                </div>
-
-                {/* Bottom Controls */}
-                <div className="flex justify-between items-center">
-                  
-                  {/* Fullscreen */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleFullscreen();
-                    }}
-                    className="bg-white/20 p-2 rounded-lg"
-                  >
-                    {isFullscreen ? <Minimize /> : <Maximize />}
-                  </button>
-
-                </div>
-              </div>
-            )}
+        {/* OVERLAY CONTROLS */}
+        <div className={`absolute inset-0 bg-black/40 transition-opacity duration-300 flex flex-col justify-between p-6 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+          
+          <div className="flex-1 flex items-center justify-evenly">
+            <button onClick={(e) => { e.stopPropagation(); videoRef.current!.currentTime -= 10; }}><RotateCcw size={32} /></button>
+            <button 
+              onClick={togglePlay}
+              className="bg-white/20 p-6 rounded-full backdrop-blur-sm"
+            >
+              {playing ? <Pause size={40} fill="white" /> : <Play size={40} fill="white" />}
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); videoRef.current!.currentTime += 10; }}><RotateCw size={32} /></button>
           </div>
-        )}
+
+          {/* BOTTOM BAR */}
+          <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
+            {/* Progress Bar */}
+            <div className="w-full h-1 bg-white/30 rounded-full overflow-hidden">
+              <div className="h-full bg-red-600 transition-all" style={{ width: `${progress}%` }} />
+            </div>
+
+            <div className="flex justify-between items-center">
+              <span className="text-xs">
+                {videoRef.current ? Math.floor(videoRef.current.currentTime) : 0}s / {videoRef.current ? Math.floor(videoRef.current.duration) : 0}s
+              </span>
+              <button 
+                onClick={toggleFullscreen}
+                className="p-2 bg-white/10 rounded-full"
+              >
+                {isFullscreen ? <Minimize size={24} /> : <Maximize size={24} />}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
