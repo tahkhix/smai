@@ -28,15 +28,10 @@ const TutorialPlayer: React.FC = () => {
   const [brightness, setBrightness] = useState(1);
   const [progress, setProgress] = useState(0);
 
-  const startX = useRef(0);
-  const startY = useRef(0);
-
   const lang = (search.get("lang") || localStorage.getItem("tutorial_lang") || "en") as "en" | "ur";
 
-  // Fetch Data
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
     getDoc(doc(db, "tutorials", id)).then((snap) => {
       if (snap.exists()) setTutorial(snap.data() as TutorialDoc);
       setLoading(false);
@@ -50,188 +45,146 @@ const TutorialPlayer: React.FC = () => {
     return lang === "ur" ? ur || en : en || ur;
   }, [tutorial, lang]);
 
-  // Auto-hide controls logic
+  // Controls auto-hide
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
+    let timeout: any;
     if (showControls && playing) {
       timeout = setTimeout(() => setShowControls(false), 3000);
     }
     return () => clearTimeout(timeout);
   }, [showControls, playing]);
 
-  // Update Progress Bar
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      const p = (videoRef.current.currentTime / videoRef.current.duration) * 100;
-      setProgress(p);
-    }
-  };
-
-  // Fullscreen with Auto-Rotation
+  // Handle Fullscreen & Rotation (The "Jarvis" Style)
   const toggleFullscreen = async () => {
     if (!containerRef.current) return;
 
     try {
       if (!document.fullscreenElement) {
-        await containerRef.current.requestFullscreen();
-        setIsFullscreen(true);
-        // YouTube Style: Rotate to landscape
-        if (window.screen.orientation && "lock" in window.screen.orientation) {
-          await (window.screen.orientation as any).lock("landscape").catch(() => {});
+        if (containerRef.current.requestFullscreen) {
+          await containerRef.current.requestFullscreen();
+          // Force Landscape on Mobile
+          if (window.screen.orientation && (window.screen.orientation as any).lock) {
+            await (window.screen.orientation as any).lock("landscape").catch(() => {});
+          }
+          setIsFullscreen(true);
         }
       } else {
         await document.exitFullscreen();
-        setIsFullscreen(false);
-        if (window.screen.orientation && "unlock" in window.screen.orientation) {
+        if (window.screen.orientation && window.screen.orientation.unlock) {
           window.screen.orientation.unlock();
         }
+        setIsFullscreen(false);
       }
     } catch (e) {
-      console.error(e);
+      console.error("Rotation error:", e);
     }
   };
 
-  // Listen for manual fullscreen exit (back button or swipe)
+  // Sync state with browser fullscreen changes
   useEffect(() => {
     const handleFsChange = () => {
-      const isFs = !!document.fullscreenElement;
-      setIsFullscreen(isFs);
-      if (!isFs && window.screen.orientation) {
-        window.screen.orientation.unlock();
-      }
+      setIsFullscreen(!!document.fullscreenElement);
     };
     document.addEventListener("fullscreenchange", handleFsChange);
     return () => document.removeEventListener("fullscreenchange", handleFsChange);
   }, []);
 
-  // Double Tap & Single Tap Logic
-  const handleInteraction = (e: React.MouseEvent | React.TouchEvent) => {
+  const handleInteraction = (e: any) => {
     const now = Date.now();
-    const DOUBLE_TAP_DELAY = 300;
-    const v = videoRef.current;
-    if (!v) return;
-
-    // Get X position for tap
-    const rect = containerRef.current!.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : (e as any).clientX;
-    const x = clientX - rect.left;
-
-    if (now - lastTap.current < DOUBLE_TAP_DELAY) {
-      // Double Tap Action
-      if (x < rect.width / 2) {
-        v.currentTime -= 10; // Rewind
-      } else {
-        v.currentTime += 10; // Forward
-      }
-      setShowControls(true);
+    if (now - lastTap.current < 300) {
+      // Double Tap Seek
+      const rect = containerRef.current!.getBoundingClientRect();
+      const x = (e.clientX || e.touches?.[0]?.clientX) - rect.left;
+      if (x < rect.width / 2) videoRef.current!.currentTime -= 10;
+      else videoRef.current!.currentTime += 10;
     } else {
-      // Single Tap Action
       setShowControls(!showControls);
     }
     lastTap.current = now;
   };
 
-  const togglePlay = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (!videoRef.current) return;
-    if (videoRef.current.paused) {
-      videoRef.current.play();
-      setPlaying(true);
-    } else {
-      videoRef.current.pause();
-      setPlaying(false);
-    }
-  };
-
-  // Gesture Controls (Brightness & Volume)
-  const handleTouchStart = (e: React.TouchEvent) => {
-    startX.current = e.touches[0].clientX;
-    startY.current = e.touches[0].clientY;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!videoRef.current) return;
-    const dy = startY.current - e.touches[0].clientY;
-    const isRightSide = startX.current > window.innerWidth / 2;
-
-    if (isRightSide) {
-      let newVol = videoRef.current.volume + dy / 5000;
-      videoRef.current.volume = Math.max(0, Math.min(1, newVol));
-    } else {
-      let newBright = brightness + dy / 5000;
-      setBrightness(Math.max(0.3, Math.min(2, newBright)));
-    }
-  };
-
-  if (loading) return <div className="h-screen bg-black flex items-center justify-center text-white">Loading...</div>;
+  if (loading) return <div className="h-screen bg-black flex items-center justify-center">Loading...</div>;
 
   return (
-    <div className="h-screen bg-black text-white flex flex-col overflow-hidden">
-      {/* HEADER */}
+    <div className={`h-screen bg-black text-white flex flex-col transition-all duration-500`}>
+      
+      {/* 1. TOP HEADER (Hidden in Fullscreen) */}
       {!isFullscreen && (
-        <div className="p-4 flex items-center gap-4 bg-gradient-to-b from-black/80 to-transparent z-50">
+        <div className="p-4 flex items-center gap-4 bg-black/50 z-50">
           <button onClick={() => navigate(-1)}><ArrowLeft /></button>
-          <h1 className="text-lg font-medium truncate">{tutorial?.title}</h1>
+          <p className="truncate font-medium">{tutorial?.title}</p>
         </div>
       )}
 
-      {/* PLAYER CONTAINER */}
+      {/* 2. VIDEO CONTAINER (Rotates & Expands) */}
       <div 
         ref={containerRef}
-        className={`relative flex-1 flex items-center justify-center bg-black ${isFullscreen ? 'w-screen h-screen' : ''}`}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
+        className={`relative bg-black overflow-hidden transition-all duration-500 
+          ${isFullscreen ? 'w-full h-full' : 'w-full aspect-video'}`}
         onClick={handleInteraction}
       >
         <video
           ref={videoRef}
           src={videoSrc}
-          className="w-full max-h-full"
+          className="w-full h-full object-contain"
           style={{ filter: `brightness(${brightness})` }}
           playsInline
           autoPlay
-          onTimeUpdate={handleTimeUpdate}
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
+          onTimeUpdate={() => setProgress((videoRef.current!.currentTime / videoRef.current!.duration) * 100)}
         />
 
-        {/* OVERLAY CONTROLS */}
-        <div className={`absolute inset-0 bg-black/40 transition-opacity duration-300 flex flex-col justify-between p-6 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-          
-          <div className="flex-1 flex items-center justify-evenly">
-            <button onClick={(e) => { e.stopPropagation(); videoRef.current!.currentTime -= 10; }}><RotateCcw size={32} /></button>
-            <button 
-              onClick={togglePlay}
-              className="bg-white/20 p-6 rounded-full backdrop-blur-sm"
-            >
-              {playing ? <Pause size={40} fill="white" /> : <Play size={40} fill="white" />}
-            </button>
-            <button onClick={(e) => { e.stopPropagation(); videoRef.current!.currentTime += 10; }}><RotateCw size={32} /></button>
+        {/* CONTROLS OVERLAY */}
+        <div className={`absolute inset-0 bg-black/40 flex flex-col justify-between p-6 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+          <div className="flex-1 flex items-center justify-center gap-12">
+             <button onClick={(e) => {e.stopPropagation(); videoRef.current!.currentTime -= 10}}><RotateCcw size={30}/></button>
+             <button onClick={(e) => {e.stopPropagation(); playing ? videoRef.current?.pause() : videoRef.current?.play()}} className="bg-white/20 p-5 rounded-full">
+               {playing ? <Pause size={35} fill="white"/> : <Play size={35} fill="white"/>}
+             </button>
+             <button onClick={(e) => {e.stopPropagation(); videoRef.current!.currentTime += 10}}><RotateCw size={30}/></button>
           </div>
 
-          {/* BOTTOM BAR */}
-          <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
-            {/* Progress Bar */}
-            <div className="w-full h-1 bg-white/30 rounded-full overflow-hidden">
-              <div className="h-full bg-red-600 transition-all" style={{ width: `${progress}%` }} />
+          <div className="w-full space-y-3">
+            <div className="h-1 bg-white/20 rounded-full overflow-hidden">
+               <div className="h-full bg-red-600" style={{width: `${progress}%`}} />
             </div>
-
             <div className="flex justify-between items-center">
-              <span className="text-xs">
-                {videoRef.current ? Math.floor(videoRef.current.currentTime) : 0}s / {videoRef.current ? Math.floor(videoRef.current.duration) : 0}s
-              </span>
-              <button 
-                onClick={toggleFullscreen}
-                className="p-2 bg-white/10 rounded-full"
-              >
-                {isFullscreen ? <Minimize size={24} /> : <Maximize size={24} />}
+              <span className="text-xs">HD 1080p</span>
+              <button onClick={(e) => {e.stopPropagation(); toggleFullscreen()}}>
+                {isFullscreen ? <Minimize size={22}/> : <Maximize size={22}/>}
               </button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* 3. DETAILS SECTION (Gayab ho jayegi jab Fullscreen hoga) */}
+      {!isFullscreen && (
+        <div className="flex-1 bg-[#0f0f0f] p-4 overflow-y-auto">
+          <h2 className="text-xl font-bold mb-2">{tutorial?.title}</h2>
+          <div className="flex items-center gap-3 mb-4">
+             <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center font-bold">I</div>
+             <div>
+                <p className="text-sm font-bold">Inventor Usman</p>
+                <p className="text-xs text-gray-400">39.4k subscribers</p>
+             </div>
+             <button className="ml-auto bg-white text-black px-4 py-1.5 rounded-full text-sm font-bold">Subscribe</button>
+          </div>
+          
+          <div className="flex gap-2 overflow-x-auto pb-2">
+             <button className="bg-white/10 px-4 py-2 rounded-full text-sm flex items-center gap-2">👍 322</button>
+             <button className="bg-white/10 px-4 py-2 rounded-full text-sm flex items-center gap-2">🔗 Share</button>
+             <button className="bg-white/10 px-4 py-2 rounded-full text-sm">Ask AI</button>
+          </div>
+
+          <div className="mt-4 bg-white/10 p-3 rounded-xl text-sm">
+             <p className="font-bold">Comments 36</p>
+             <p className="text-gray-300 mt-1">Hey bro... can you please tell me your journey...</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
 export default TutorialPlayer;
+                                     
