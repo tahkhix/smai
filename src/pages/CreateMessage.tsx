@@ -68,7 +68,7 @@ const CreateMessage: React.FC = () => {
   };
 
   const handleCreate = async () => {
-    if (!pin || pin.length < 4) return toast.error("PIN must be at least 4 digits");
+    if (!pin || !/^\d{4,8}$/.test(pin)) return toast.error("PIN must be 4-8 digits (numbers only)");
     if (!message.trim()) return toast.error("Enter a message");
 
     // Check if we need to deduct a credit (every 5 messages)
