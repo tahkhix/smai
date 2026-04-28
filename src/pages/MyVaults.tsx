@@ -337,9 +337,19 @@ const PinVerifyModal: React.FC<{ vault: Vault; onSuccess: (pin: string) => void;
     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs p-6 rounded-2xl bg-[#1e293b] border border-white/10 text-white text-center shadow-2xl">
         <h3 className="text-lg font-bold mb-4">Enter Vault PIN</h3>
-        <input type="number" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Enter PIN" maxLength={8}
-          className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-white text-center text-lg tracking-[0.3em] outline-none mb-4"
-          onKeyDown={(e) => e.key === "Enter" && verify()} autoFocus />
+        <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          onPaste={(e) => { e.preventDefault(); setPin(e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8)); }}
+          placeholder="Enter PIN"
+          maxLength={8}
+          className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-white text-center text-lg tracking-[0.3em] outline-none mb-4 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          onKeyDown={(e) => e.key === "Enter" && verify()}
+          autoFocus
+        />
         <div className="flex gap-2">
           <button onClick={onClose} className="flex-1 py-2 rounded-xl bg-white/5 text-white/50 text-sm">Cancel</button>
           <button onClick={verify} className="flex-1 py-2 rounded-xl font-semibold text-white text-sm" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>Verify</button>
