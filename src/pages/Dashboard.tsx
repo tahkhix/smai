@@ -74,7 +74,7 @@ const Dashboard: React.FC = () => {
   if (loading) return <OrbitalLoader />;
   if (!userData) return <OrbitalLoader text="Loading profile..." />;
 
-  const inviteLink = `https://x87.lovable.app/auth?ref=${userData.inviteCode || ""}`;
+  const inviteLink = `https://secretgpv.vercel.app/auth?ref=${userData.inviteCode || ""}`;
   const copyInvite = () => { navigator.clipboard.writeText(inviteLink); toast.success("Invite link copied!"); };
   const copyUid = () => { navigator.clipboard.writeText(userData.numericUid || ""); toast.success("UID copied!"); };
 
