@@ -9,7 +9,7 @@ import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
 import { Eye, Clock, QrCode, EyeOff, Pause, Play, Timer, Trash2, Edit, Share2, X, Search, Copy, RefreshCw, ArrowLeft, ImagePlus, Loader2, Lock } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
-import { useFreePlan } from "@/hooks/useFreePlan";
+import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
 
 // Worker URL consistent with ViewVault logic
 const WORKER_URL = "https://secretgpv.janikamo465.workers.dev";
@@ -19,6 +19,7 @@ interface Vault {
   pin: string;
   viewCount: number;
   viewLimit: number;
+  unlimitedViews?: boolean;
   selfDestruct: boolean;
   downloadAllowed: boolean;
   status: string;
@@ -74,7 +75,8 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
   const countdown = useCountdown(expiryDate);
   const expired = countdown === "Expired";
   const stopped = vault.status === "stopped";
-  const destructed = vault.selfDestruct && vault.viewCount >= vault.viewLimit;
+  const isUnlimited = vault.unlimitedViews || vault.viewLimit >= Number.MAX_SAFE_INTEGER;
+  const destructed = vault.selfDestruct && !isUnlimited && vault.viewCount >= vault.viewLimit;
 
   const toggleStatus = async () => {
     const newStatus = vault.status === "stopped" ? "active" : "stopped";
@@ -88,7 +90,7 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
   };
 
   const handleShare = async () => {
-    const url = `https://x87.lovable.app/v/${vault.id}`;
+    const url = `https://secretgpv.vercel.app/v/${vault.id}`;
     const text = "Someone sent you a private vault… it may disappear after you view it 🔒";
     if (navigator.share) {
       try { await navigator.share({ title: "SecretGPV Vault", text, url }); } catch {}
@@ -128,7 +130,7 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
         </div>
 
         <div className="flex items-center gap-3 text-xs text-white/50 flex-wrap">
-          <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{vault.viewCount}/{vault.viewLimit}</span>
+          <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{vault.viewCount}/{isUnlimited ? "∞" : vault.viewLimit.toLocaleString()}</span>
           <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{vault.fileKeys?.length || 0} photos</span>
           {vault.selfDestruct && <span className="text-red-400">💣</span>}
           {!vault.downloadAllowed && <span className="text-yellow-400">🔒</span>}
@@ -142,6 +144,9 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
         )}
 
         <div className="flex items-center gap-2 mt-3 flex-wrap">
+          <Link to={`/v/${vault.id}`} className="inline-flex items-center gap-1 text-[10px] text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded-lg">
+            <Eye className="w-3 h-3" /> View Vault
+          </Link>
           <button onClick={() => setShowQR(true)} className="inline-flex items-center gap-1 text-[10px] text-green-400 hover:text-green-300 bg-green-500/10 px-2 py-1 rounded-lg">
             <QrCode className="w-3 h-3" /> QR
           </button>
@@ -192,9 +197,11 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
   );
 };
 
-const EditVaultModal: React.FC<{ vault: Vault; onClose: () => void }> = ({ vault, onClose }) => {
+const EditVaultModal: React.FC<{ vault: Vault; isElite: boolean; onClose: () => void }> = ({ vault, isElite, onClose }) => {
   const [pin, setPin] = useState(vault.pin);
-  const [viewLimit, setViewLimit] = useState(vault.viewLimit);
+  const initialUnlimited = !!(vault.unlimitedViews || vault.viewLimit >= Number.MAX_SAFE_INTEGER);
+  const [neverViewLimit, setNeverViewLimit] = useState(initialUnlimited);
+  const [viewLimit, setViewLimit] = useState(initialUnlimited ? 100 : Math.min(vault.viewLimit, 30000));
   const [reminderText, setReminderText] = useState(vault.reminderText || "");
   const [downloadAllowed, setDownloadAllowed] = useState(vault.downloadAllowed);
   const [neverExpire, setNeverExpire] = useState(!vault.expiry);
@@ -211,9 +218,21 @@ const EditVaultModal: React.FC<{ vault: Vault; onClose: () => void }> = ({ vault
   };
 
   const handleSave = async () => {
+    if (!/^\d{4,8}$/.test(String(pin))) { toast.error("PIN must be 4-8 digits"); return; }
+    const useUnlimited = isElite && neverViewLimit;
+    if (!useUnlimited && (viewLimit < 1 || viewLimit > 30000)) {
+      toast.error("View limit must be between 1 and 30,000");
+      return;
+    }
     setSaving(true);
     try {
-      const updates: any = { pin: String(pin), viewLimit, reminderText, downloadAllowed };
+      const updates: any = {
+        pin: String(pin),
+        viewLimit: useUnlimited ? Number.MAX_SAFE_INTEGER : viewLimit,
+        unlimitedViews: useUnlimited,
+        reminderText,
+        downloadAllowed,
+      };
       if (neverExpire) { updates.expiry = null; } else { updates.expiry = new Date(Date.now() + getExpiryMs()); }
       await updateDoc(doc(db, "vaults", vault.id), updates);
       toast.success("Vault updated!");
@@ -228,13 +247,51 @@ const EditVaultModal: React.FC<{ vault: Vault; onClose: () => void }> = ({ vault
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md p-6 rounded-2xl bg-[#1e293b] border border-white/10 text-white max-h-[90vh] overflow-y-auto shadow-2xl">
         <h3 className="text-lg font-bold mb-4">Edit Vault: {vault.id}</h3>
         <div className="mb-3">
-          <label className="text-xs text-white/50 mb-1 block">PIN</label>
-          <input type="text" value={pin} onChange={(e) => setPin(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-green-500/50" />
+          <label className="text-xs text-white/50 mb-1 block">PIN (4-8 digits)</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onPaste={(e) => { e.preventDefault(); setPin(e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8)); }}
+            maxLength={8}
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-green-500/50 tracking-widest"
+          />
         </div>
-        <div className="mb-3">
-          <label className="text-xs text-white/50 mb-1 block">View Limit: {viewLimit}</label>
-          <input type="range" min={1} max={50} value={viewLimit} onChange={(e) => setViewLimit(Number(e.target.value))} className="w-full accent-green-500" />
-        </div>
+
+        {isElite && (
+          <div className="flex items-center gap-3 mb-3 bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-3 rounded-xl border border-yellow-500/20">
+            <input type="checkbox" checked={neverViewLimit} onChange={(e) => setNeverViewLimit(e.target.checked)} className="accent-yellow-500 w-4 h-4" />
+            <label className="text-sm text-yellow-200/90 flex items-center gap-2">
+              Never View Limit
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-400 font-bold">ELITE</span>
+            </label>
+          </div>
+        )}
+
+        {!(isElite && neverViewLimit) && (
+          <div className="mb-3">
+            <label className="text-xs text-white/50 mb-1 block">View Limit: {viewLimit.toLocaleString()}</label>
+            <div className="flex gap-2 items-center">
+              <input type="range" min={1} max={30000} value={viewLimit} onChange={(e) => setViewLimit(Number(e.target.value))} className="flex-1 accent-green-500" />
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={30000}
+                value={viewLimit}
+                onChange={(e) => {
+                  const v = Math.max(1, Math.min(30000, Number(e.target.value.replace(/\D/g, "")) || 1));
+                  setViewLimit(v);
+                }}
+                className="w-24 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5 text-sm text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+            </div>
+            <p className="text-[10px] text-white/40 mt-1">Max 30,000 views</p>
+          </div>
+        )}
+
         <div className="mb-3">
           <label className="text-xs text-white/50 mb-1 block">Reminder Text</label>
           <input type="text" value={reminderText} onChange={(e) => setReminderText(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none" maxLength={100} />
@@ -280,9 +337,19 @@ const PinVerifyModal: React.FC<{ vault: Vault; onSuccess: (pin: string) => void;
     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs p-6 rounded-2xl bg-[#1e293b] border border-white/10 text-white text-center shadow-2xl">
         <h3 className="text-lg font-bold mb-4">Enter Vault PIN</h3>
-        <input type="number" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Enter PIN" maxLength={8}
-          className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-white text-center text-lg tracking-[0.3em] outline-none mb-4"
-          onKeyDown={(e) => e.key === "Enter" && verify()} autoFocus />
+        <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          onPaste={(e) => { e.preventDefault(); setPin(e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8)); }}
+          placeholder="Enter PIN"
+          maxLength={8}
+          className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-white text-center text-lg tracking-[0.3em] outline-none mb-4 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          onKeyDown={(e) => e.key === "Enter" && verify()}
+          autoFocus
+        />
         <div className="flex gap-2">
           <button onClick={onClose} className="flex-1 py-2 rounded-xl bg-white/5 text-white/50 text-sm">Cancel</button>
           <button onClick={verify} className="flex-1 py-2 rounded-xl font-semibold text-white text-sm" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>Verify</button>
@@ -476,6 +543,7 @@ const ImageEditMode: React.FC<{ vault: Vault; pin: string; onClose: () => void }
 const MyVaults: React.FC = () => {
   const { userData } = useAuth();
   const isFree = useFreePlan();
+  const isElite = useElitePlan();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"recent" | "all">("recent");
@@ -556,7 +624,7 @@ const MyVaults: React.FC = () => {
           </div>
         )}
 
-        {editVault && <EditVaultModal vault={editVault} onClose={() => setEditVault(null)} />}
+        {editVault && <EditVaultModal vault={editVault} isElite={isElite} onClose={() => setEditVault(null)} />}
         {pinVerifyVault && <PinVerifyModal vault={pinVerifyVault} onClose={() => setPinVerifyVault(null)} onSuccess={(pin) => { setEditPin(pin); setImageEditVault(pinVerifyVault); setPinVerifyVault(null); }} />}
         {imageEditVault && <ImageEditMode vault={imageEditVault} pin={editPin} onClose={() => { setImageEditVault(null); setEditPin(""); }} />}
         <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />

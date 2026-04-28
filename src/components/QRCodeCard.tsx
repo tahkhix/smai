@@ -21,8 +21,8 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
     : "Scan this to unlock your private vault photos");
 
   const qrUrl = type === "message"
-    ? `https://x87.lovable.app/m/${vaultId}`
-    : `https://x87.lovable.app/v/${vaultId}`;
+    ? `https://secretgpv.vercel.app/m/${vaultId}`
+    : `https://secretgpv.vercel.app/v/${vaultId}`;
 
   useEffect(() => {
     if (!qrRef.current) return;

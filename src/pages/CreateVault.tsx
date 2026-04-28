@@ -9,7 +9,7 @@ import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
 import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
-import { useFreePlan } from "@/hooks/useFreePlan";
+import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -56,10 +56,12 @@ const MAX_RETRIES = 3;
 const CreateVault: React.FC = () => {
   const { userData } = useAuth();
   const isFree = useFreePlan();
+  const isElite = useElitePlan();
   const navigate = useNavigate();
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [pin, setPin] = useState("");
   const [viewLimit, setViewLimit] = useState(5);
+  const [neverViewLimit, setNeverViewLimit] = useState(false);
   const [selfDestruct, setSelfDestruct] = useState(false);
   const [downloadAllowed, setDownloadAllowed] = useState(true);
   const [neverExpire, setNeverExpire] = useState(false);
@@ -156,9 +158,16 @@ const CreateVault: React.FC = () => {
   };
 
   const handleCreate = async () => {
-    if (!pin || pin.length < 4) return toast.error("PIN must be at least 4 digits");
+    if (!pin || !/^\d{4,8}$/.test(pin)) return toast.error("PIN must be 4-8 digits (numbers only)");
     if (!allUploaded) return toast.error("Wait for all images to upload");
     if (!hasEnoughCredits) return toast.error(`Not enough credits. Need ${requiredCredits}, have ${userData.credits}`);
+
+    // Validate view limit range
+    if (!isFree && !(isElite && neverViewLimit)) {
+      if (!Number.isFinite(viewLimit) || viewLimit < 1 || viewLimit > 30000) {
+        return toast.error("View limit must be between 1 and 30,000");
+      }
+    }
 
     setCreating(true);
     try {
@@ -167,7 +176,12 @@ const CreateVault: React.FC = () => {
       const fileKeys = images.filter((i) => i.status === "success").map((i) => i.key);
 
       // 🔒 Free plan enforcement (backend-style guard)
-      const effectiveViewLimit = isFree ? 5 : viewLimit;
+      // Use Number.MAX_SAFE_INTEGER as sentinel for "Never View Limit" (Elite only)
+      const effectiveViewLimit = isFree
+        ? 5
+        : isElite && neverViewLimit
+          ? Number.MAX_SAFE_INTEGER
+          : viewLimit;
       const effectiveNeverExpire = isFree ? false : neverExpire;
       const expiryMs = isFree ? 24 * 60 * 60 * 1000 : getExpiryMs();
       const expiry = effectiveNeverExpire ? null : new Date(Date.now() + expiryMs);
@@ -177,6 +191,7 @@ const CreateVault: React.FC = () => {
         pin: String(pin),
         fileKeys,
         viewLimit: effectiveViewLimit,
+        unlimitedViews: isElite && neverViewLimit,
         viewCount: 0,
         selfDestruct,
         downloadAllowed,
@@ -276,27 +291,80 @@ const CreateVault: React.FC = () => {
 
         {/* PIN */}
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">Vault PIN</label>
-          <input type="password" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Enter 4+ digit PIN" maxLength={8} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none" />
-        </div>
-
-        {/* View Limit */}
-        <div className={`mb-4 ${isFree ? "opacity-60" : ""}`} onClick={isFree ? () => setUpgradeOpen(true) : undefined} style={isFree ? { cursor: "not-allowed" } : undefined}>
-          <label className="text-sm font-medium mb-2 flex items-center gap-2">
-            View Limit: {isFree ? 5 : viewLimit}
-            {isFree && <Lock className="w-3 h-3 text-green-400" />}
-          </label>
+          <label className="block text-sm font-medium mb-2">Vault PIN (4-8 digits)</label>
           <input
-            type="range"
-            min={1}
-            max={50}
-            value={isFree ? 5 : viewLimit}
-            onChange={(e) => !isFree && setViewLimit(Number(e.target.value))}
-            disabled={isFree}
-            className="w-full accent-green-500 disabled:cursor-not-allowed"
-            style={isFree ? { pointerEvents: "none" } : undefined}
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onPaste={(e) => {
+              e.preventDefault();
+              const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8);
+              setPin(text);
+            }}
+            onKeyDown={(e) => {
+              if (["e", "E", "+", "-", ".", ","].includes(e.key)) e.preventDefault();
+            }}
+            placeholder="Enter 4-8 digit PIN"
+            maxLength={8}
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none tracking-widest [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
         </div>
+
+        {/* Never View Limit (Elite only) */}
+        {isElite && (
+          <div className="flex items-center gap-3 mb-4 bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-4 rounded-xl border border-yellow-500/20">
+            <input
+              type="checkbox"
+              checked={neverViewLimit}
+              onChange={(e) => setNeverViewLimit(e.target.checked)}
+              className="accent-yellow-500 w-4 h-4"
+            />
+            <label className="text-sm text-yellow-200/90 flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-yellow-400" /> Never View Limit (Unlimited views)
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 font-bold">ELITE</span>
+            </label>
+          </div>
+        )}
+
+        {/* View Limit */}
+        {!(isElite && neverViewLimit) && (
+          <div className={`mb-4 ${isFree ? "opacity-60" : ""}`} onClick={isFree ? () => setUpgradeOpen(true) : undefined} style={isFree ? { cursor: "not-allowed" } : undefined}>
+            <label className="text-sm font-medium mb-2 flex items-center gap-2">
+              View Limit: {isFree ? 5 : viewLimit.toLocaleString()}
+              {isFree && <Lock className="w-3 h-3 text-green-400" />}
+            </label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="range"
+                min={1}
+                max={isFree ? 5 : 30000}
+                value={isFree ? 5 : viewLimit}
+                onChange={(e) => !isFree && setViewLimit(Number(e.target.value))}
+                disabled={isFree}
+                className="flex-1 accent-green-500 disabled:cursor-not-allowed"
+                style={isFree ? { pointerEvents: "none" } : undefined}
+              />
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={30000}
+                value={isFree ? 5 : viewLimit}
+                onChange={(e) => {
+                  if (isFree) return;
+                  const v = Math.max(1, Math.min(30000, Number(e.target.value.replace(/\D/g, "")) || 1));
+                  setViewLimit(v);
+                }}
+                disabled={isFree}
+                className="w-24 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5 text-white text-sm outline-none disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+            </div>
+            {!isFree && <p className="text-[10px] text-white/40 mt-1">Max 30,000 views</p>}
+          </div>
+        )}
 
         {/* Never Expire */}
         <div
