@@ -144,6 +144,9 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
         )}
 
         <div className="flex items-center gap-2 mt-3 flex-wrap">
+          <Link to={`/v/${vault.id}`} className="inline-flex items-center gap-1 text-[10px] text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded-lg">
+            <Eye className="w-3 h-3" /> View Vault
+          </Link>
           <button onClick={() => setShowQR(true)} className="inline-flex items-center gap-1 text-[10px] text-green-400 hover:text-green-300 bg-green-500/10 px-2 py-1 rounded-lg">
             <QrCode className="w-3 h-3" /> QR
           </button>
