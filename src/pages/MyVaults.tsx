@@ -9,7 +9,7 @@ import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
 import { Eye, Clock, QrCode, EyeOff, Pause, Play, Timer, Trash2, Edit, Share2, X, Search, Copy, RefreshCw, ArrowLeft, ImagePlus, Loader2, Lock } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
-import { useFreePlan } from "@/hooks/useFreePlan";
+import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
 
 // Worker URL consistent with ViewVault logic
 const WORKER_URL = "https://secretgpv.janikamo465.workers.dev";
@@ -19,6 +19,7 @@ interface Vault {
   pin: string;
   viewCount: number;
   viewLimit: number;
+  unlimitedViews?: boolean;
   selfDestruct: boolean;
   downloadAllowed: boolean;
   status: string;
