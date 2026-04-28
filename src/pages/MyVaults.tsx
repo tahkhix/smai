@@ -75,7 +75,8 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
   const countdown = useCountdown(expiryDate);
   const expired = countdown === "Expired";
   const stopped = vault.status === "stopped";
-  const destructed = vault.selfDestruct && vault.viewCount >= vault.viewLimit;
+  const isUnlimited = vault.unlimitedViews || vault.viewLimit >= Number.MAX_SAFE_INTEGER;
+  const destructed = vault.selfDestruct && !isUnlimited && vault.viewCount >= vault.viewLimit;
 
   const toggleStatus = async () => {
     const newStatus = vault.status === "stopped" ? "active" : "stopped";
@@ -129,7 +130,7 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
         </div>
 
         <div className="flex items-center gap-3 text-xs text-white/50 flex-wrap">
-          <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{vault.viewCount}/{vault.viewLimit}</span>
+          <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{vault.viewCount}/{isUnlimited ? "∞" : vault.viewLimit.toLocaleString()}</span>
           <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{vault.fileKeys?.length || 0} photos</span>
           {vault.selfDestruct && <span className="text-red-400">💣</span>}
           {!vault.downloadAllowed && <span className="text-yellow-400">🔒</span>}
