@@ -197,9 +197,11 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
   );
 };
 
-const EditVaultModal: React.FC<{ vault: Vault; onClose: () => void }> = ({ vault, onClose }) => {
+const EditVaultModal: React.FC<{ vault: Vault; isElite: boolean; onClose: () => void }> = ({ vault, isElite, onClose }) => {
   const [pin, setPin] = useState(vault.pin);
-  const [viewLimit, setViewLimit] = useState(vault.viewLimit);
+  const initialUnlimited = !!(vault.unlimitedViews || vault.viewLimit >= Number.MAX_SAFE_INTEGER);
+  const [neverViewLimit, setNeverViewLimit] = useState(initialUnlimited);
+  const [viewLimit, setViewLimit] = useState(initialUnlimited ? 100 : Math.min(vault.viewLimit, 30000));
   const [reminderText, setReminderText] = useState(vault.reminderText || "");
   const [downloadAllowed, setDownloadAllowed] = useState(vault.downloadAllowed);
   const [neverExpire, setNeverExpire] = useState(!vault.expiry);
@@ -216,9 +218,21 @@ const EditVaultModal: React.FC<{ vault: Vault; onClose: () => void }> = ({ vault
   };
 
   const handleSave = async () => {
+    if (!/^\d{4,8}$/.test(String(pin))) { toast.error("PIN must be 4-8 digits"); return; }
+    const useUnlimited = isElite && neverViewLimit;
+    if (!useUnlimited && (viewLimit < 1 || viewLimit > 30000)) {
+      toast.error("View limit must be between 1 and 30,000");
+      return;
+    }
     setSaving(true);
     try {
-      const updates: any = { pin: String(pin), viewLimit, reminderText, downloadAllowed };
+      const updates: any = {
+        pin: String(pin),
+        viewLimit: useUnlimited ? Number.MAX_SAFE_INTEGER : viewLimit,
+        unlimitedViews: useUnlimited,
+        reminderText,
+        downloadAllowed,
+      };
       if (neverExpire) { updates.expiry = null; } else { updates.expiry = new Date(Date.now() + getExpiryMs()); }
       await updateDoc(doc(db, "vaults", vault.id), updates);
       toast.success("Vault updated!");
@@ -233,13 +247,51 @@ const EditVaultModal: React.FC<{ vault: Vault; onClose: () => void }> = ({ vault
       <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md p-6 rounded-2xl bg-[#1e293b] border border-white/10 text-white max-h-[90vh] overflow-y-auto shadow-2xl">
         <h3 className="text-lg font-bold mb-4">Edit Vault: {vault.id}</h3>
         <div className="mb-3">
-          <label className="text-xs text-white/50 mb-1 block">PIN</label>
-          <input type="text" value={pin} onChange={(e) => setPin(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-green-500/50" />
+          <label className="text-xs text-white/50 mb-1 block">PIN (4-8 digits)</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onPaste={(e) => { e.preventDefault(); setPin(e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8)); }}
+            maxLength={8}
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-green-500/50 tracking-widest"
+          />
         </div>
-        <div className="mb-3">
-          <label className="text-xs text-white/50 mb-1 block">View Limit: {viewLimit}</label>
-          <input type="range" min={1} max={50} value={viewLimit} onChange={(e) => setViewLimit(Number(e.target.value))} className="w-full accent-green-500" />
-        </div>
+
+        {isElite && (
+          <div className="flex items-center gap-3 mb-3 bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-3 rounded-xl border border-yellow-500/20">
+            <input type="checkbox" checked={neverViewLimit} onChange={(e) => setNeverViewLimit(e.target.checked)} className="accent-yellow-500 w-4 h-4" />
+            <label className="text-sm text-yellow-200/90 flex items-center gap-2">
+              Never View Limit
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-400 font-bold">ELITE</span>
+            </label>
+          </div>
+        )}
+
+        {!(isElite && neverViewLimit) && (
+          <div className="mb-3">
+            <label className="text-xs text-white/50 mb-1 block">View Limit: {viewLimit.toLocaleString()}</label>
+            <div className="flex gap-2 items-center">
+              <input type="range" min={1} max={30000} value={viewLimit} onChange={(e) => setViewLimit(Number(e.target.value))} className="flex-1 accent-green-500" />
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={30000}
+                value={viewLimit}
+                onChange={(e) => {
+                  const v = Math.max(1, Math.min(30000, Number(e.target.value.replace(/\D/g, "")) || 1));
+                  setViewLimit(v);
+                }}
+                className="w-24 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5 text-sm text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+            </div>
+            <p className="text-[10px] text-white/40 mt-1">Max 30,000 views</p>
+          </div>
+        )}
+
         <div className="mb-3">
           <label className="text-xs text-white/50 mb-1 block">Reminder Text</label>
           <input type="text" value={reminderText} onChange={(e) => setReminderText(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none" maxLength={100} />
