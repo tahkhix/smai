@@ -158,9 +158,16 @@ const CreateVault: React.FC = () => {
   };
 
   const handleCreate = async () => {
-    if (!pin || pin.length < 4) return toast.error("PIN must be at least 4 digits");
+    if (!pin || !/^\d{4,8}$/.test(pin)) return toast.error("PIN must be 4-8 digits (numbers only)");
     if (!allUploaded) return toast.error("Wait for all images to upload");
     if (!hasEnoughCredits) return toast.error(`Not enough credits. Need ${requiredCredits}, have ${userData.credits}`);
+
+    // Validate view limit range
+    if (!isFree && !(isElite && neverViewLimit)) {
+      if (!Number.isFinite(viewLimit) || viewLimit < 1 || viewLimit > 30000) {
+        return toast.error("View limit must be between 1 and 30,000");
+      }
+    }
 
     setCreating(true);
     try {
@@ -169,7 +176,12 @@ const CreateVault: React.FC = () => {
       const fileKeys = images.filter((i) => i.status === "success").map((i) => i.key);
 
       // 🔒 Free plan enforcement (backend-style guard)
-      const effectiveViewLimit = isFree ? 5 : viewLimit;
+      // Use Number.MAX_SAFE_INTEGER as sentinel for "Never View Limit" (Elite only)
+      const effectiveViewLimit = isFree
+        ? 5
+        : isElite && neverViewLimit
+          ? Number.MAX_SAFE_INTEGER
+          : viewLimit;
       const effectiveNeverExpire = isFree ? false : neverExpire;
       const expiryMs = isFree ? 24 * 60 * 60 * 1000 : getExpiryMs();
       const expiry = effectiveNeverExpire ? null : new Date(Date.now() + expiryMs);
@@ -179,6 +191,7 @@ const CreateVault: React.FC = () => {
         pin: String(pin),
         fileKeys,
         viewLimit: effectiveViewLimit,
+        unlimitedViews: isElite && neverViewLimit,
         viewCount: 0,
         selfDestruct,
         downloadAllowed,
