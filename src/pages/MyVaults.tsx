@@ -533,6 +533,7 @@ const ImageEditMode: React.FC<{ vault: Vault; pin: string; onClose: () => void }
 const MyVaults: React.FC = () => {
   const { userData } = useAuth();
   const isFree = useFreePlan();
+  const isElite = useElitePlan();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"recent" | "all">("recent");
@@ -613,7 +614,7 @@ const MyVaults: React.FC = () => {
           </div>
         )}
 
-        {editVault && <EditVaultModal vault={editVault} onClose={() => setEditVault(null)} />}
+        {editVault && <EditVaultModal vault={editVault} isElite={isElite} onClose={() => setEditVault(null)} />}
         {pinVerifyVault && <PinVerifyModal vault={pinVerifyVault} onClose={() => setPinVerifyVault(null)} onSuccess={(pin) => { setEditPin(pin); setImageEditVault(pinVerifyVault); setPinVerifyVault(null); }} />}
         {imageEditVault && <ImageEditMode vault={imageEditVault} pin={editPin} onClose={() => { setImageEditVault(null); setEditPin(""); }} />}
         <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
