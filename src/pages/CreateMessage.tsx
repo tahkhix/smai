@@ -144,8 +144,19 @@ const CreateMessage: React.FC = () => {
 
         {/* PIN */}
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">Message PIN</label>
-          <input type="password" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Enter 4+ digit PIN" maxLength={8} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none" />
+          <label className="block text-sm font-medium mb-2">Message PIN (4-8 digits)</label>
+          <input
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onPaste={(e) => { e.preventDefault(); setPin(e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8)); }}
+            placeholder="Enter 4-8 digit PIN"
+            maxLength={8}
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none tracking-widest"
+          />
         </div>
 
         {/* View Limit */}
