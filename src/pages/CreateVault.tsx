@@ -9,7 +9,7 @@ import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
 import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
-import { useFreePlan } from "@/hooks/useFreePlan";
+import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -56,10 +56,12 @@ const MAX_RETRIES = 3;
 const CreateVault: React.FC = () => {
   const { userData } = useAuth();
   const isFree = useFreePlan();
+  const isElite = useElitePlan();
   const navigate = useNavigate();
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [pin, setPin] = useState("");
   const [viewLimit, setViewLimit] = useState(5);
+  const [neverViewLimit, setNeverViewLimit] = useState(false);
   const [selfDestruct, setSelfDestruct] = useState(false);
   const [downloadAllowed, setDownloadAllowed] = useState(true);
   const [neverExpire, setNeverExpire] = useState(false);
