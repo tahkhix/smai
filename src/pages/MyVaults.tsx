@@ -88,7 +88,7 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
   };
 
   const handleShare = async () => {
-    const url = `https://x87.lovable.app/v/${vault.id}`;
+    const url = `https://secretgpv.vercel.app/v/${vault.id}`;
     const text = "Someone sent you a private vault… it may disappear after you view it 🔒";
     if (navigator.share) {
       try { await navigator.share({ title: "SecretGPV Vault", text, url }); } catch {}
