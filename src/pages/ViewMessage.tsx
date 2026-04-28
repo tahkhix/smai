@@ -170,11 +170,13 @@ const ViewMessage: React.FC = () => {
         <p className="text-white/40 text-xs mb-6">Enter PIN to reveal</p>
         <input
           ref={pinInputRef}
-          type="number"
+          type="text"
           inputMode="numeric"
           pattern="[0-9]*"
+          autoComplete="one-time-code"
           value={pin}
-          onChange={(e) => setPin(e.target.value)}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          onPaste={(e) => { e.preventDefault(); setPin(e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8)); }}
           placeholder="Enter PIN"
           maxLength={8}
           className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-white text-center text-lg tracking-[0.3em] outline-none mb-4 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
