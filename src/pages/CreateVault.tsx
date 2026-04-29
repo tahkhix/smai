@@ -267,12 +267,17 @@ const CreateVault: React.FC = () => {
         createdAt: serverTimestamp(),
       });
 
+      // ✅ Deduct from credits AND release the reservation atomically
+      const releaseAmt = reservedRef.current;
+      reservedRef.current = 0;
       await updateDoc(doc(db, "users", userData.uid), {
         credits: increment(-requiredCredits),
+        reservedCredits: increment(-releaseAmt),
         vaultsCreated: increment(1),
       });
 
       sessionStorage.removeItem("_pendingVaultId");
+      draftStore.clearVaultDraft();
       setCreatedReminderText(reminderText.trim() || "Scan this to unlock your private vault photos");
       setCreatedShortCode(shortCode);
       setCreatedVaultId(vaultId);
@@ -498,9 +503,9 @@ const CreateVault: React.FC = () => {
           <label className="text-sm text-white/70">Allow photo downloads</label>
         </div>
 
-        {(userData.credits || 0) === 0 ? (
+        {availableCredits === 0 ? (
           <div className="text-center p-4 rounded-xl bg-red-500/10 border border-red-500/30">
-            <p className="text-red-400 text-sm font-medium">No credits left. Please upgrade.</p>
+            <p className="text-red-400 text-sm font-medium">No credits available. Please upgrade.</p>
             <button onClick={() => navigate("/pricing")} className="mt-2 text-xs text-green-400 hover:underline">View Plans →</button>
           </div>
         ) : (
@@ -513,7 +518,10 @@ const CreateVault: React.FC = () => {
             Create Vault ({requiredCredits || 0} Credit{requiredCredits > 1 ? "s" : ""})
           </button>
         )}
-        <p className="text-center text-xs text-white/30 mt-3">Available: {userData.credits} credits</p>
+        <p className="text-center text-xs text-white/30 mt-3">
+          Available: {availableCredits} / {totalCredits} credits
+          {liveReserved > 0 && <span className="text-yellow-400/70"> • {liveReserved} reserved 🔒</span>}
+        </p>
       </div>
       <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
     </div>
