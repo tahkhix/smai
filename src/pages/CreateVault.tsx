@@ -93,12 +93,69 @@ const CreateVault: React.FC = () => {
     return { ...img, status: "failed", key, retries: MAX_RETRIES };
   };
 
-  const handleFilesSelect = (selectedFiles: File[]) => {
-    const maxSelectable = userData.credits || 0;
-    if (selectedFiles.length + images.length > maxSelectable) {
-      toast.error(`You can select max ${maxSelectable} images (your credits)`);
-      selectedFiles = selectedFiles.slice(0, maxSelectable - images.length);
+  // 🔐 Credit reservation: lock credits the instant images are selected so the
+  // user (or any abuse) can't double-spend. Released on remove/cancel/unmount.
+  const reservedRef = useRef(0);
+  const totalCredits = userData.credits || 0;
+  const liveReserved = userData.reservedCredits || 0;
+  const availableCredits = Math.max(0, totalCredits - liveReserved + reservedRef.current);
+  // ^ subtract Firestore-side reservation but add back what THIS session locked
+  // (otherwise we'd double-count our own reservation).
+
+  const reserveCredits = async (n: number) => {
+    if (n <= 0) return;
+    reservedRef.current += n;
+    try {
+      await updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(n) });
+    } catch {
+      reservedRef.current -= n;
     }
+  };
+
+  const releaseCredits = async (n: number) => {
+    if (n <= 0) return;
+    const delta = Math.min(n, reservedRef.current);
+    reservedRef.current -= delta;
+    try {
+      await updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(-delta) });
+    } catch {}
+  };
+
+  // Release any reservation if user navigates away / closes tab without creating
+  useEffect(() => {
+    const handleUnload = () => {
+      if (reservedRef.current > 0) {
+        // Best-effort sync release on unload
+        navigator.sendBeacon?.(""); // noop placeholder
+        updateDoc(doc(db, "users", userData.uid), {
+          reservedCredits: increment(-reservedRef.current),
+        }).catch(() => {});
+      }
+    };
+    window.addEventListener("beforeunload", handleUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleUnload);
+      if (reservedRef.current > 0) {
+        updateDoc(doc(db, "users", userData.uid), {
+          reservedCredits: increment(-reservedRef.current),
+        }).catch(() => {});
+        reservedRef.current = 0;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleFilesSelect = (selectedFiles: File[]) => {
+    const maxSelectable = availableCredits;
+    if (selectedFiles.length + images.length > maxSelectable) {
+      toast.error(`You can select max ${maxSelectable} images (available credits)`);
+      selectedFiles = selectedFiles.slice(0, Math.max(0, maxSelectable - images.length));
+    }
+    if (selectedFiles.length === 0) return;
+
+    // 🔒 Reserve credits BEFORE upload begins (no abuse / over-selection)
+    reserveCredits(selectedFiles.length);
+
     const newImages: ImageUploadState[] = selectedFiles.map((f) => ({
       file: f,
       status: "uploading" as const,
@@ -116,19 +173,26 @@ const CreateVault: React.FC = () => {
       const globalIdx = images.length + i;
       uploadSingleImage(img, globalIdx, vaultId).then((result) => {
         setImages((prev) => prev.map((p, j) => j === globalIdx ? result : p));
+        // If upload failed, release that one credit immediately
+        if (result.status === "failed") releaseCredits(1);
       });
     });
   };
 
   const removeImage = (idx: number) => {
-    setImages((prev) => prev.filter((_, i) => i !== idx));
+    setImages((prev) => {
+      const removed = prev[idx];
+      // Release reservation only if it was successfully uploaded or still uploading
+      if (removed && removed.status !== "failed") releaseCredits(1);
+      return prev.filter((_, i) => i !== idx);
+    });
   };
 
   const allUploaded = images.length > 0 && images.every((i) => i.status === "success");
   const hasFailed = images.some((i) => i.status === "failed");
   const uploading = images.some((i) => i.status === "uploading");
   const requiredCredits = images.filter((i) => i.status === "success").length;
-  const hasEnoughCredits = (userData.credits || 0) >= requiredCredits;
+  const hasEnoughCredits = totalCredits >= requiredCredits;
 
   if (createdVaultId) {
     const vaultUrl = `https://secretgpv.vercel.app/v/${createdVaultId}`;
