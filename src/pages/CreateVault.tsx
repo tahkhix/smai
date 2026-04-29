@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadToR2 } from "@/lib/worker";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
 import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
+import { draftStore } from "@/lib/draftStore";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
