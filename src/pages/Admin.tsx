@@ -46,6 +46,8 @@ const Admin: React.FC = () => {
 
   // Features
   const [secretMsgEnabled, setSecretMsgEnabled] = useState(true);
+  const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
+  const [maintenanceSaving, setMaintenanceSaving] = useState(false);
   const [featureSaving, setFeatureSaving] = useState(false);
 
   // Payment settings
@@ -81,14 +83,23 @@ const Admin: React.FC = () => {
     });
     getDoc(doc(db, "settings", "announcement")).then((snap) => { if (snap.exists()) { const d = snap.data(); setAnnEnabled(d.enabled || false); setAnnText(d.text || ""); setAnnUrl(d.url || ""); } });
     getDoc(doc(db, "settings", "features")).then((snap) => { if (snap.exists()) { setSecretMsgEnabled(snap.data().secretMessageEnabled !== false); } });
+    const unsubMaint = onSnapshot(doc(db, "settings", "maintenance"), (snap) => { setMaintenanceEnabled(!!snap.data()?.enabled); });
     getDoc(doc(db, "settings", "payment")).then((snap) => { if (snap.exists()) { const d = snap.data(); setRecvName(d.receiverName || ""); setRecvNumber(d.receiverNumber || ""); } });
     getDoc(doc(db, "settings", "cloudinary")).then((snap) => { if (snap.exists()) { setCloudName(snap.data().cloudName || ""); } });
     setLoading(false);
-    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubTuts(); };
+    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubTuts(); unsubMaint(); };
   }, [userData]);
 
   const saveAnnouncement = async () => { setAnnSaving(true); try { await setDoc(doc(db, "settings", "announcement"), { enabled: annEnabled, text: annText, url: annUrl || null, updatedAt: serverTimestamp() }); toast.success("Saved!"); } catch { toast.error("Failed"); } setAnnSaving(false); };
   const saveFeatures = async () => { setFeatureSaving(true); try { await setDoc(doc(db, "settings", "features"), { secretMessageEnabled: secretMsgEnabled }, { merge: true }); toast.success("Saved!"); } catch { toast.error("Failed"); } setFeatureSaving(false); };
+  const toggleMaintenance = async (enabled: boolean) => {
+    setMaintenanceSaving(true);
+    try {
+      await setDoc(doc(db, "settings", "maintenance"), { enabled, updatedAt: serverTimestamp() }, { merge: true });
+      toast.success(enabled ? "🔒 Working Mode ON — site locked" : "✅ Working Mode OFF — site live");
+    } catch { toast.error("Failed"); }
+    setMaintenanceSaving(false);
+  };
 
   const savePayment = async () => {
     if (!recvName.trim() || !recvNumber.trim()) return toast.error("Both fields required");
@@ -409,13 +420,39 @@ const Admin: React.FC = () => {
         )}
 
         {tab === "features" && (
-          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg">
-            <h3 className="font-semibold mb-4">Feature Toggles</h3>
-            <div className="flex items-center gap-3 mb-4 bg-white/5 p-3 rounded-xl">
-              <input type="checkbox" checked={secretMsgEnabled} onChange={(e) => setSecretMsgEnabled(e.target.checked)} className="accent-green-500 w-4 h-4" />
-              <label className="text-sm text-white/70">Secret Message System (ON/OFF)</label>
+          <div className="space-y-5 max-w-lg">
+            <div className={`p-5 rounded-2xl border ${maintenanceEnabled ? "bg-red-500/10 border-red-500/30" : "bg-white/5 border-white/10"}`}>
+              <h3 className="font-semibold mb-1 flex items-center gap-2">
+                {maintenanceEnabled ? "🔒" : "🟢"} Working Mode (Global Maintenance)
+              </h3>
+              <p className="text-xs text-white/50 mb-4">
+                When ON, the entire website is locked behind a maintenance screen for all non-admin users. Their progress is saved and auto-restored when you turn it OFF.
+              </p>
+              <div className="flex items-center justify-between bg-black/30 p-3 rounded-xl">
+                <div>
+                  <p className="text-sm font-semibold">{maintenanceEnabled ? "🔴 Site is LOCKED" : "🟢 Site is LIVE"}</p>
+                  <p className="text-[11px] text-white/40">Changes apply instantly to all users.</p>
+                </div>
+                <button
+                  onClick={() => toggleMaintenance(!maintenanceEnabled)}
+                  disabled={maintenanceSaving}
+                  role="switch"
+                  aria-checked={maintenanceEnabled}
+                  className={`relative w-14 h-7 rounded-full transition ${maintenanceEnabled ? "bg-red-500" : "bg-white/20"}`}
+                >
+                  <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${maintenanceEnabled ? "translate-x-7" : ""}`} />
+                </button>
+              </div>
             </div>
-            <button onClick={saveFeatures} disabled={featureSaving} className="px-6 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>{featureSaving ? "Saving..." : "Save"}</button>
+
+            <div className="p-5 rounded-2xl bg-white/5 border border-white/10">
+              <h3 className="font-semibold mb-4">Feature Toggles</h3>
+              <div className="flex items-center gap-3 mb-4 bg-white/5 p-3 rounded-xl">
+                <input type="checkbox" checked={secretMsgEnabled} onChange={(e) => setSecretMsgEnabled(e.target.checked)} className="accent-green-500 w-4 h-4" />
+                <label className="text-sm text-white/70">Secret Message System (ON/OFF)</label>
+              </div>
+              <button onClick={saveFeatures} disabled={featureSaving} className="px-6 py-2 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>{featureSaving ? "Saving..." : "Save"}</button>
+            </div>
           </div>
         )}
 

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Shield, Lock, Eye, Zap, QrCode, Gift, HelpCircle } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
+import Footer from "@/components/Footer";
 
 const Landing: React.FC = () => {
   return (
@@ -118,15 +119,7 @@ const Landing: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-6 border-t border-white/10 text-center text-white/40 text-sm">
-        <p>© {new Date().getFullYear()} SecretGPV. All rights reserved.</p>
-        <p className="mt-1">Contact: secretgpv@gmail.com</p>
-        <div className="flex justify-center gap-4 mt-3">
-          <Link to="/privacy" className="hover:text-white transition">Privacy</Link>
-          <Link to="/terms" className="hover:text-white transition">Terms</Link>
-          <Link to="/about" className="hover:text-white transition">About</Link>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };

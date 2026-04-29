@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadToR2 } from "@/lib/worker";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
 import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
+import { draftStore } from "@/lib/draftStore";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -92,12 +93,69 @@ const CreateVault: React.FC = () => {
     return { ...img, status: "failed", key, retries: MAX_RETRIES };
   };
 
-  const handleFilesSelect = (selectedFiles: File[]) => {
-    const maxSelectable = userData.credits || 0;
-    if (selectedFiles.length + images.length > maxSelectable) {
-      toast.error(`You can select max ${maxSelectable} images (your credits)`);
-      selectedFiles = selectedFiles.slice(0, maxSelectable - images.length);
+  // 🔐 Credit reservation: lock credits the instant images are selected so the
+  // user (or any abuse) can't double-spend. Released on remove/cancel/unmount.
+  const reservedRef = useRef(0);
+  const totalCredits = userData.credits || 0;
+  const liveReserved = userData.reservedCredits || 0;
+  const availableCredits = Math.max(0, totalCredits - liveReserved + reservedRef.current);
+  // ^ subtract Firestore-side reservation but add back what THIS session locked
+  // (otherwise we'd double-count our own reservation).
+
+  const reserveCredits = async (n: number) => {
+    if (n <= 0) return;
+    reservedRef.current += n;
+    try {
+      await updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(n) });
+    } catch {
+      reservedRef.current -= n;
     }
+  };
+
+  const releaseCredits = async (n: number) => {
+    if (n <= 0) return;
+    const delta = Math.min(n, reservedRef.current);
+    reservedRef.current -= delta;
+    try {
+      await updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(-delta) });
+    } catch {}
+  };
+
+  // Release any reservation if user navigates away / closes tab without creating
+  useEffect(() => {
+    const handleUnload = () => {
+      if (reservedRef.current > 0) {
+        // Best-effort sync release on unload
+        navigator.sendBeacon?.(""); // noop placeholder
+        updateDoc(doc(db, "users", userData.uid), {
+          reservedCredits: increment(-reservedRef.current),
+        }).catch(() => {});
+      }
+    };
+    window.addEventListener("beforeunload", handleUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleUnload);
+      if (reservedRef.current > 0) {
+        updateDoc(doc(db, "users", userData.uid), {
+          reservedCredits: increment(-reservedRef.current),
+        }).catch(() => {});
+        reservedRef.current = 0;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleFilesSelect = (selectedFiles: File[]) => {
+    const maxSelectable = availableCredits;
+    if (selectedFiles.length + images.length > maxSelectable) {
+      toast.error(`You can select max ${maxSelectable} images (available credits)`);
+      selectedFiles = selectedFiles.slice(0, Math.max(0, maxSelectable - images.length));
+    }
+    if (selectedFiles.length === 0) return;
+
+    // 🔒 Reserve credits BEFORE upload begins (no abuse / over-selection)
+    reserveCredits(selectedFiles.length);
+
     const newImages: ImageUploadState[] = selectedFiles.map((f) => ({
       file: f,
       status: "uploading" as const,
@@ -115,19 +173,26 @@ const CreateVault: React.FC = () => {
       const globalIdx = images.length + i;
       uploadSingleImage(img, globalIdx, vaultId).then((result) => {
         setImages((prev) => prev.map((p, j) => j === globalIdx ? result : p));
+        // If upload failed, release that one credit immediately
+        if (result.status === "failed") releaseCredits(1);
       });
     });
   };
 
   const removeImage = (idx: number) => {
-    setImages((prev) => prev.filter((_, i) => i !== idx));
+    setImages((prev) => {
+      const removed = prev[idx];
+      // Release reservation only if it was successfully uploaded or still uploading
+      if (removed && removed.status !== "failed") releaseCredits(1);
+      return prev.filter((_, i) => i !== idx);
+    });
   };
 
   const allUploaded = images.length > 0 && images.every((i) => i.status === "success");
   const hasFailed = images.some((i) => i.status === "failed");
   const uploading = images.some((i) => i.status === "uploading");
   const requiredCredits = images.filter((i) => i.status === "success").length;
-  const hasEnoughCredits = (userData.credits || 0) >= requiredCredits;
+  const hasEnoughCredits = totalCredits >= requiredCredits;
 
   if (createdVaultId) {
     const vaultUrl = `https://secretgpv.vercel.app/v/${createdVaultId}`;
@@ -202,12 +267,17 @@ const CreateVault: React.FC = () => {
         createdAt: serverTimestamp(),
       });
 
+      // ✅ Deduct from credits AND release the reservation atomically
+      const releaseAmt = reservedRef.current;
+      reservedRef.current = 0;
       await updateDoc(doc(db, "users", userData.uid), {
         credits: increment(-requiredCredits),
+        reservedCredits: increment(-releaseAmt),
         vaultsCreated: increment(1),
       });
 
       sessionStorage.removeItem("_pendingVaultId");
+      draftStore.clearVaultDraft();
       setCreatedReminderText(reminderText.trim() || "Scan this to unlock your private vault photos");
       setCreatedShortCode(shortCode);
       setCreatedVaultId(vaultId);
@@ -433,9 +503,9 @@ const CreateVault: React.FC = () => {
           <label className="text-sm text-white/70">Allow photo downloads</label>
         </div>
 
-        {(userData.credits || 0) === 0 ? (
+        {availableCredits === 0 ? (
           <div className="text-center p-4 rounded-xl bg-red-500/10 border border-red-500/30">
-            <p className="text-red-400 text-sm font-medium">No credits left. Please upgrade.</p>
+            <p className="text-red-400 text-sm font-medium">No credits available. Please upgrade.</p>
             <button onClick={() => navigate("/pricing")} className="mt-2 text-xs text-green-400 hover:underline">View Plans →</button>
           </div>
         ) : (
@@ -448,7 +518,10 @@ const CreateVault: React.FC = () => {
             Create Vault ({requiredCredits || 0} Credit{requiredCredits > 1 ? "s" : ""})
           </button>
         )}
-        <p className="text-center text-xs text-white/30 mt-3">Available: {userData.credits} credits</p>
+        <p className="text-center text-xs text-white/30 mt-3">
+          Available: {availableCredits} / {totalCredits} credits
+          {liveReserved > 0 && <span className="text-yellow-400/70"> • {liveReserved} reserved 🔒</span>}
+        </p>
       </div>
       <UpgradeRequiredModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
     </div>
