@@ -46,6 +46,8 @@ const Admin: React.FC = () => {
 
   // Features
   const [secretMsgEnabled, setSecretMsgEnabled] = useState(true);
+  const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
+  const [maintenanceSaving, setMaintenanceSaving] = useState(false);
   const [featureSaving, setFeatureSaving] = useState(false);
 
   // Payment settings
@@ -81,14 +83,23 @@ const Admin: React.FC = () => {
     });
     getDoc(doc(db, "settings", "announcement")).then((snap) => { if (snap.exists()) { const d = snap.data(); setAnnEnabled(d.enabled || false); setAnnText(d.text || ""); setAnnUrl(d.url || ""); } });
     getDoc(doc(db, "settings", "features")).then((snap) => { if (snap.exists()) { setSecretMsgEnabled(snap.data().secretMessageEnabled !== false); } });
+    const unsubMaint = onSnapshot(doc(db, "settings", "maintenance"), (snap) => { setMaintenanceEnabled(!!snap.data()?.enabled); });
     getDoc(doc(db, "settings", "payment")).then((snap) => { if (snap.exists()) { const d = snap.data(); setRecvName(d.receiverName || ""); setRecvNumber(d.receiverNumber || ""); } });
     getDoc(doc(db, "settings", "cloudinary")).then((snap) => { if (snap.exists()) { setCloudName(snap.data().cloudName || ""); } });
     setLoading(false);
-    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubTuts(); };
+    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubTuts(); unsubMaint(); };
   }, [userData]);
 
   const saveAnnouncement = async () => { setAnnSaving(true); try { await setDoc(doc(db, "settings", "announcement"), { enabled: annEnabled, text: annText, url: annUrl || null, updatedAt: serverTimestamp() }); toast.success("Saved!"); } catch { toast.error("Failed"); } setAnnSaving(false); };
   const saveFeatures = async () => { setFeatureSaving(true); try { await setDoc(doc(db, "settings", "features"), { secretMessageEnabled: secretMsgEnabled }, { merge: true }); toast.success("Saved!"); } catch { toast.error("Failed"); } setFeatureSaving(false); };
+  const toggleMaintenance = async (enabled: boolean) => {
+    setMaintenanceSaving(true);
+    try {
+      await setDoc(doc(db, "settings", "maintenance"), { enabled, updatedAt: serverTimestamp() }, { merge: true });
+      toast.success(enabled ? "🔒 Working Mode ON — site locked" : "✅ Working Mode OFF — site live");
+    } catch { toast.error("Failed"); }
+    setMaintenanceSaving(false);
+  };
 
   const savePayment = async () => {
     if (!recvName.trim() || !recvNumber.trim()) return toast.error("Both fields required");
