@@ -12,6 +12,7 @@ export interface UserData {
   displayName: string;
   photoURL: string;
   credits: number;
+  reservedCredits?: number;
   planName: string;
   inviteCode: string;
   termsAccepted: boolean;
