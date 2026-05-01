@@ -25,6 +25,7 @@ import Tutorials from "./pages/Tutorials";
 import TutorialPlayer from "./pages/TutorialPlayer";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import Refunds from "./pages/Refunds"; // Naya page import kiya
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
@@ -51,6 +52,7 @@ const App = () => (
             <Route path="/tutorials/:id" element={<ProtectedRoute><TutorialPlayer /></ProtectedRoute>} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/refunds" element={<Refunds />} /> {/* Naya route add kiya */}
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/v/:vaultId" element={<ViewVault />} />
