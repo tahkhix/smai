@@ -15,12 +15,12 @@ const Landing: React.FC = () => {
         </Link>
         <div className="hidden md:flex items-center gap-6 text-sm text-white/70">
           <a href="#features" className="hover:text-white transition">Features</a>
-          <a href="#how-it-works" className="hover:text-white transition">How It Works</a>
           <Link to="/pricing" className="hover:text-white transition">Pricing</Link>
           <Link to="/privacy" className="hover:text-white transition">Privacy</Link>
           <Link to="/terms" className="hover:text-white transition">Terms</Link>
-          <Link to="/about" className="hover:text-white transition">About</Link>
+          <Link to="/refunds" className="hover:text-white transition">Refunds</Link> {/* Added for Paddle Approval */}
           <Link to="/contact" className="hover:text-white transition">Contact</Link>
+          <Link to="/about" className="hover:text-white transition">About</Link>
         </div>
         <Link to="/auth" className="px-5 py-2 rounded-xl text-sm font-semibold text-white transition" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>Get Started</Link>
       </nav>
@@ -51,27 +51,27 @@ const Landing: React.FC = () => {
       </section>
 
       {/* How it works - Hidden from users, visible to Google/AI bots */}
-<section id="how-it-works" className="sr-only">
-  <h2 className="text-3xl font-bold text-center mb-10">How to Create a <span className="text-green-500">Vault</span></h2>
-  <div className="grid md:grid-cols-2 gap-4">
-    {[
-      "Login using Google",
-      'Click "Create Vault"',
-      "Upload your private photos",
-      "Set a PIN for security",
-      'Set expiry time or select "Never Expire"',
-      "Set view limit (self-destruct)",
-      "Set Reminder Text (Optional)",
-      "Generate QR code or copy vault link",
-      "Share securely with others",
-    ].map((step, i) => (
-      <div key={i}>
-        <span>{i + 1}</span>
-        <span>{step}</span>
-      </div>
-    ))}
-  </div>
-</section>
+      <section id="how-it-works" className="sr-only">
+        <h2 className="text-3xl font-bold text-center mb-10">How to Create a <span className="text-green-500">Vault</span></h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          {[
+            "Login using Google",
+            'Click "Create Vault"',
+            "Upload your private photos",
+            "Set a PIN for security",
+            'Set expiry time or select "Never Expire"',
+            "Set view limit (self-destruct)",
+            "Set Reminder Text (Optional)",
+            "Generate QR code or copy vault link",
+            "Share securely with others",
+          ].map((step, i) => (
+            <div key={i}>
+              <span>{i + 1}</span>
+              <span>{step}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
 
       {/* Features */}
@@ -104,6 +104,7 @@ const Landing: React.FC = () => {
             { q: "How do I create a vault?", a: "Login with Google, upload photos, set a PIN, configure expiry and view limits, and generate a QR code or copy the vault link to share." },
             { q: "What is a SecretGPV QR code?", a: "It is a secure, branded code that opens a private vault. The recipient must enter the correct PIN to view the photos." },
             { q: "Is SecretGPV secure?", a: "Yes. It uses PIN protection, expiry timers, self-destruct features, and zero-knowledge architecture. Photos are stored on encrypted Cloudflare R2 infrastructure." },
+            { q: "Do you offer refunds?", a: "Yes, we offer refunds for technical issues. Please check our Refund Policy for more details." },
           ].map((faq, i) => (
             <div key={i} className="p-5 rounded-2xl bg-white/5 border border-white/10">
               <h3 className="font-semibold text-sm flex items-center gap-2"><HelpCircle className="w-4 h-4 text-green-500" /> {faq.q}</h3>
