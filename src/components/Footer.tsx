@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Linkedin, Youtube, Globe, ArrowUp } from "lucide-react";
+import { Linkedin, Youtube, Globe, ArrowUp, MapPin } from "lucide-react";
 
 const TikTokIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
@@ -35,42 +35,46 @@ const Footer: React.FC = () => {
         </div>
 
         <div className="relative max-w-6xl mx-auto px-6 py-12 grid gap-10 md:grid-cols-3">
-          {/* Brand */}
+          {/* Brand & Address */}
           <div>
             <div className="flex items-center gap-2 mb-3">
               <span className="text-xl font-extrabold tracking-tight">
                 Secret<span className="text-green-500">GPV</span>
               </span>
             </div>
-            <p className="text-sm text-white/55 leading-relaxed max-w-xs">
-              Secure. Private. Powerful Vault System.
+            <p className="text-sm text-white/55 leading-relaxed max-w-xs mb-4">
+              Secure. Private. Powerful Vault System. Built for privacy-conscious users worldwide.
             </p>
-            <a
-              href="https://secretgpv.vercel.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 mt-4 text-xs text-emerald-300/90 hover:text-emerald-200 transition"
-            >
-              <Globe className="w-3.5 h-3.5" /> secretgpv.vercel.app
-            </a>
+            <div className="flex flex-col gap-2 text-xs text-white/40">
+              <span className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> Multan, Punjab, Pakistan</span>
+              <a
+                href="https://secretgpv.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-emerald-300/90 hover:text-emerald-200 transition"
+              >
+                <Globe className="w-3.5 h-3.5" /> secretgpv.vercel.app
+              </a>
+            </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Quick Links - Updated for Paddle Approval */}
           <div>
-            <h4 className="text-xs uppercase tracking-widest text-white/40 mb-3">Explore</h4>
-            <div className="grid grid-cols-2 gap-y-2 text-sm">
+            <h4 className="text-xs uppercase tracking-widest text-white/40 mb-4">Legal & Support</h4>
+            <div className="grid grid-cols-2 gap-y-3 text-sm">
               <Link to="/pricing" className="text-white/70 hover:text-white transition">Pricing</Link>
-              <Link to="/about" className="text-white/70 hover:text-white transition">About</Link>
               <Link to="/contact" className="text-white/70 hover:text-white transition">Contact</Link>
-              <Link to="/privacy" className="text-white/70 hover:text-white transition">Privacy</Link>
-              <Link to="/terms" className="text-white/70 hover:text-white transition">Terms</Link>
-              <Link to="/tutorials" className="text-white/70 hover:text-white transition">Tutorials</Link>
+              <Link to="/privacy" className="text-white/70 hover:text-white transition">Privacy Policy</Link>
+              <Link to="/terms" className="text-white/70 hover:text-white transition">Terms of Service</Link>
+              <Link to="/refunds" className="text-white/70 hover:text-white transition font-medium text-emerald-400">Refund Policy</Link>
+              <Link to="/about" className="text-white/70 hover:text-white transition">About Us</Link>
+              <Link to="/tutorials" className="text-white/70 hover:text-white transition">Help Center</Link>
             </div>
           </div>
 
           {/* Socials */}
           <div>
-            <h4 className="text-xs uppercase tracking-widest text-white/40 mb-3">Follow Us</h4>
+            <h4 className="text-xs uppercase tracking-widest text-white/40 mb-4">Follow Us</h4>
             <div className="flex gap-3">
               {socials.map(({ href, label, Icon, color, glow }) => (
                 <a
@@ -85,18 +89,23 @@ const Footer: React.FC = () => {
                 </a>
               ))}
             </div>
-            <p className="text-[11px] text-white/35 mt-4 leading-relaxed">
-              Connect for product updates, tutorials, and security tips.
-            </p>
+            <div className="mt-6 p-3 rounded-lg bg-white/5 border border-white/10">
+              <p className="text-[10px] text-white/40 leading-relaxed">
+                <strong className="text-white/60">Merchant of Record:</strong> Our order process is conducted by our online reseller Paddle.com.
+              </p>
+            </div>
           </div>
         </div>
 
         <div className="relative border-t border-white/5">
-          <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/40">
-            <p>© 2026 SecretGPV. All rights reserved.</p>
+          <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/40">
+            <div className="flex flex-col sm:items-start items-center gap-1">
+              <p>© 2026 SecretGPV. All rights reserved.</p>
+              <p className="text-[10px] opacity-70 italic">Operated by Santzix AI Solutions</p>
+            </div>
             <p className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Trusted by privacy-conscious users worldwide
+              Secure Payment Gateway by Paddle
             </p>
           </div>
         </div>
@@ -117,3 +126,4 @@ const Footer: React.FC = () => {
 };
 
 export default Footer;
+              
