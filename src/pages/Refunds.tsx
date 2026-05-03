@@ -98,7 +98,7 @@ const Refunds: React.FC = () => (
           <h2 className="text-xl md:text-2xl font-bold text-white mb-3">6. Billing Support</h2>
           <p className="text-white/60 mb-2 font-medium italic">Managed by SecretGPV Administration</p>
           <p className="text-green-400 font-mono text-lg">secretgpv@gmail.com</p>
-          <p className="text-xs text-white/30 mt-6 tracking-widest uppercase">Multan, Pakistan</p>
+          <p className="text-xs text-white/30 mt-6 tracking-widest uppercase">Pakistan & United Kingdom</p>
         </section>
 
       </div>
