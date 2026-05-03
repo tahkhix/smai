@@ -249,6 +249,90 @@ const Admin: React.FC = () => {
     } catch { toast.error("Failed"); }
   };
 
+  // Generic approve/reject for crypto + bank
+  const approveGenericOrder = async (
+    coll: "crypto_orders" | "bank_orders",
+    order: { id: string; uid: string; firebaseUid: string; name: string; plan: string }
+  ) => {
+    try {
+      const days = PLAN_DAYS[order.plan] || 30;
+      const credits = PLAN_CREDITS[order.plan] || 0;
+      const expiry = new Date(Date.now() + days * 86400000);
+      await updateDoc(doc(db, "users", order.firebaseUid), {
+        planName: order.plan, planStatus: "active", credits, planStart: serverTimestamp(), planExpiry: expiry,
+      });
+      await updateDoc(doc(db, coll, order.id), { status: "approved", reviewedAt: serverTimestamp() });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: order.uid,
+        message: `🎉 Congratulations ${order.name}!\n\nYour ${order.plan} Plan has been approved and activated.\nYou received ${credits} credits, valid for ${days} days.\n\n— SecretGPV`,
+        is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+      });
+      toast.success(`${order.plan} approved for ${order.name}`);
+    } catch (e: any) { toast.error(e.message || "Failed"); }
+  };
+
+  const rejectGenericOrder = async (
+    coll: "crypto_orders" | "bank_orders",
+    order: { id: string; uid: string; name: string; plan: string }
+  ) => {
+    if (!confirm(`Reject order from ${order.name}?`)) return;
+    try {
+      await updateDoc(doc(db, coll, order.id), { status: "rejected", reviewedAt: serverTimestamp() });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: order.uid,
+        message: `Hi ${order.name},\n\nUnfortunately your ${order.plan} Plan payment could not be verified. Please contact support.\n\n— SecretGPV Team`,
+        is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+      });
+      toast.success("Order rejected");
+    } catch { toast.error("Failed"); }
+  };
+
+  const toggleBlockUser = async (firebaseUid: string, currentlyBlocked: boolean, reason?: string) => {
+    try {
+      await updateDoc(doc(db, "users", firebaseUid), {
+        blocked: !currentlyBlocked,
+        blockReason: !currentlyBlocked ? (reason || "For fake screenshot sending") : "",
+        blockedAt: !currentlyBlocked ? serverTimestamp() : null,
+      });
+      toast.success(currentlyBlocked ? "User unblocked" : "🚫 User blocked");
+    } catch (e: any) { toast.error(e.message || "Failed"); }
+  };
+
+  const saveCryptoSettings = async () => {
+    if (!walletAddress.trim()) return toast.error("Wallet address required");
+    setCryptoSaving(true);
+    try {
+      await setDoc(doc(db, "settings", "crypto"), {
+        coinName: coinName.trim(), walletAddress: walletAddress.trim(), network: networkType.trim(), qrUrl: qrUrl.trim(), updatedAt: serverTimestamp(),
+      }, { merge: true });
+      toast.success("Crypto settings updated!");
+    } catch { toast.error("Failed"); }
+    setCryptoSaving(false);
+  };
+
+  const onQrFile = async (f: File | null) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) return toast.error("Please upload an image");
+    setQrUploading(true);
+    try {
+      const url = await uploadToCloudinary(f);
+      setQrUrl(url);
+      toast.success("QR uploaded — click Save to apply");
+    } catch (e: any) { toast.error(e.message || "Upload failed"); }
+    setQrUploading(false);
+  };
+
+  const saveBankSettings = async () => {
+    setBankSaving(true);
+    try {
+      await setDoc(doc(db, "settings", "bank"), {
+        enabled: bankEnabled, holderName: bankHolder.trim(), iban: bankIban.trim(), swift: bankSwift.trim(), updatedAt: serverTimestamp(),
+      }, { merge: true });
+      toast.success("Bank settings updated!");
+    } catch { toast.error("Failed"); }
+    setBankSaving(false);
+  };
+
   const lookupUser = () => { const found = users.find((u) => u.numericUid === cpUid.trim()); if (!found) { toast.error("User not found"); return; } setCpUser(found); setCpStep(2); };
   const sendCustomMessage = async () => {
     if (!cpMessage.trim()) return toast.error("Message required");
