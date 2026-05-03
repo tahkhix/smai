@@ -14,7 +14,8 @@ interface VaultEntry { id: string; ownerId: string; status: string; viewCount: n
 interface CustomApp { id: string; uid: string; fullName: string; companyName: string; creditsRequired: number; gmail: string; description: string; joinDate: any; }
 interface PlanOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; easypaisaName: string; easypaisaNumber: string; screenshotUrl: string; status: string; createdAt: any; }
 interface CryptoOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; coin: string; network: string; walletAddress: string; txid: string; screenshotUrl: string; status: string; createdAt: any; }
-interface BankOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; senderName: string; screenshotUrl: string; status: string; createdAt: any; }
+// Fix: Added receiptUrl to interface
+interface BankOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; senderName: string; receiptUrl?: string; screenshotUrl: string; status: string; createdAt: any; }
 interface Tutorial { id: string; title: string; videoUrl?: string; videoUrlEn?: string; videoUrlUr?: string; thumbnail: string; createdAt: any; }
 
 const PLAN_CREDITS: Record<string, number> = { Pro: 500, Premium: 1200, Elite: 3500 };
@@ -481,10 +482,14 @@ const Admin: React.FC = () => {
                 const u = userByUid(o.firebaseUid);
                 const isBlocked = !!u?.blocked;
                 const dt = fmtDateTime(o.createdAt);
+                
+                // Fix: Define display image for Bank Orders (receiptUrl || screenshotUrl)
+                const displayImage = isCrypto ? o.screenshotUrl : (o.receiptUrl || o.screenshotUrl);
+
                 return (
                   <div key={o.id} className={`p-4 rounded-2xl border ${isBlocked ? "bg-red-500/5 border-red-500/30" : "bg-white/5 border-white/10"}`}>
                     <div className="flex flex-col md:flex-row gap-4">
-                      <img src={o.screenshotUrl} alt="Receipt" onClick={() => setLightbox(o.screenshotUrl)}
+                      <img src={displayImage} alt="Receipt" onClick={() => setLightbox(displayImage)}
                         className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
