@@ -2,88 +2,103 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 const Refunds: React.FC = () => (
-  <div className="min-h-screen bg-[#0f172a] text-white px-4 py-16">
+  <div className="min-h-screen bg-[#0f172a] text-white px-4 py-10 md:py-16">
     <div className="max-w-4xl mx-auto">
-      <Link to="/dashboard" className="text-white/50 hover:text-white text-sm mb-8 inline-block">
-        ← Back Dashboard
+      <Link to="/dashboard" className="text-white/50 hover:text-white text-sm mb-6 inline-block transition-colors">
+        ← Back to Dashboard
       </Link>
       
-      <h1 className="text-4xl font-extrabold mb-2">Refund & Cancellation Policy</h1>
-      <p className="text-white/50 mb-12 italic">Last updated: {new Date().toLocaleDateString()}</p>
+      <h1 className="text-3xl md:text-5xl font-extrabold mb-2 bg-gradient-to-r from-white to-white/50 bg-clip-text text-transparent">
+        Refund Policy
+      </h1>
+      <p className="text-white/40 mb-10 text-sm italic border-l-2 border-green-500 pl-3">
+        Last updated: {new Date().toLocaleDateString()}
+      </p>
 
-      <div className="space-y-10 text-white/80 text-base leading-loose text-justify">
+      <div className="space-y-12 text-white/80 text-base leading-relaxed text-left">
         
-        {/* Section 1: Overview */}
+        {/* Section 1: Digital Goods */}
         <section>
-          <h2 className="text-2xl font-bold text-white mb-4">1. Overview of Digital Goods Policy</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">1. Digital Assets Policy</h2>
           <p>
-            At SecretGPV, we provide digital credits and "Vault" services that are consumed upon use or assigned to a user account immediately after purchase. Because our products are "Digital Goods" delivered via an automated system, they are non-tangible and cannot be "returned" in the traditional sense. By making a purchase on our platform (https://secretgpv.vercel.app), you acknowledge and agree to this Refund and Cancellation Policy.
+            SecretGPV provides digital credits and secure vault services. Once credits are added to your account, they are considered "consumed" or delivered. Because these are non-tangible digital goods, we generally **do not offer refunds** once the transaction is verified.
           </p>
         </section>
 
-        {/* Section 2: Paddle Role */}
-        <section className="p-6 bg-white/5 rounded-lg border border-white/10">
-          <h2 className="text-2xl font-bold text-white mb-4 text-green-400">2. Merchant of Record Disclosure</h2>
-          <p>
-            All financial transactions are processed by <strong>Paddle.com</strong>, our authorized Merchant of Record. Paddle handles all billing-related customer service and financial returns. When a refund is approved by SecretGPV, the actual reversal of funds is executed by Paddle to the original payment method used during checkout.
+        {/* Section 2: Manual Payment Verification */}
+        <section className="p-5 md:p-6 bg-white/5 rounded-2xl border border-white/10 shadow-xl">
+          <h2 className="text-xl md:text-2xl font-bold text-green-400 mb-4">2. Payment Verification</h2>
+          <p className="mb-4 text-sm md:text-base">
+            Since we use manual payment methods (**Easypaisa, Crypto USDT, and Bank Transfers**), the following rules apply:
           </p>
-        </section>
-
-        {/* Section 3: Non-Refundable Circumstances */}
-        <section>
-          <h2 className="text-2xl font-bold text-white mb-4">3. Non-Refundable Cases</h2>
-          <p>We generally do not offer refunds in the following scenarios:</p>
-          <ul className="list-disc pl-6 space-y-3 mt-4">
-            <li><strong>Change of Mind:</strong> If you decide you no longer want the credits after they have been added to your account.</li>
-            <li><strong>User Negligence:</strong> Loss of data due to forgetting a vault PIN, or allowing a vault to expire based on your own settings.</li>
-            <li><strong>Used Credits:</strong> If any portion of a purchased credit pack has already been used to create a vault.</li>
-            <li><strong>Account Termination:</strong> If your account is suspended due to a violation of our Terms of Service (e.g., uploading illegal content).</li>
+          <ul className="list-none space-y-3">
+            <li className="flex items-start gap-3">
+              <span className="text-green-500 mt-1">●</span>
+              <span>Credits are added only after you provide a valid Transaction ID or Screenshot.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="text-green-500 mt-1">●</span>
+              <span>Manual verification can take anywhere from **1 to 12 hours**.</span>
+            </li>
           </ul>
         </section>
 
-        {/* Section 4: Refundable Circumstances */}
+        {/* Section 3: Non-Refundable Scenarios */}
         <section>
-          <h2 className="text-2xl font-bold text-white mb-4">4. Refundable Circumstances (The "Technical Exception")</h2>
-          <p>
-            We stand by the quality of our code. You may be eligible for a refund or a credit replacement under these specific conditions:
-          </p>
-          <ul className="list-decimal pl-6 space-y-3 mt-4">
-            <li><strong>Transaction Error:</strong> You were charged twice for a single order due to a glitch in the payment gateway.</li>
-            <li><strong>Non-Delivery:</strong> You completed the payment, but the credits were not applied to your account within 12 hours, and our technical team cannot resolve the manual sync.</li>
-            <li><strong>Service Failure:</strong> A critical backend failure on our side prevented you from accessing the service you paid for, and we are unable to fix it within a reasonable timeframe.</li>
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">3. Non-Refundable Cases</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-sm">
+            <div className="bg-white/5 p-4 rounded-xl border border-white/5">
+              <p className="font-bold mb-1">Change of Mind</p>
+              <p className="text-white/50">Deciding you no longer want the credits after purchase.</p>
+            </div>
+            <div className="bg-white/5 p-4 rounded-xl border border-white/5">
+              <p className="font-bold mb-1">Vault Expiry</p>
+              <p className="text-white/50">Loss of data due to forgotten PINs or auto-deletion settings.</p>
+            </div>
+            <div className="bg-white/5 p-4 rounded-xl border border-white/5">
+              <p className="font-bold mb-1">Policy Violation</p>
+              <p className="text-white/50">Accounts banned for uploading prohibited/illegal content.</p>
+            </div>
+            <div className="bg-white/5 p-4 rounded-xl border border-white/5">
+              <p className="font-bold mb-1">Partial Usage</p>
+              <p className="text-white/50">If you have already used some credits from the pack.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 4: Refundable Exceptions */}
+        <section>
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">4. Refundable Exceptions</h2>
+          <p>You may request a refund or credit fix only if:</p>
+          <ul className="list-disc pl-5 mt-3 space-y-2 text-white/70">
+            <li>You were charged twice for the same transaction.</li>
+            <li>Credits were not added within 24 hours of payment verification.</li>
+            <li>A technical server error prevented the "Vault" creation process entirely.</li>
           </ul>
         </section>
 
         {/* Section 5: How to Request */}
         <section>
-          <h2 className="text-2xl font-bold text-white mb-4">5. How to Initiate a Refund Request</h2>
-          <p>
-            To request a refund, please follow these steps:
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">5. How to Initiate a Request</h2>
+          <p className="mb-4">
+            Refund requests must be made within **24 hours** of the transaction.
           </p>
-          <ol className="list-decimal pl-6 space-y-3 mt-4">
-            <li>Send an email to <strong>secretgpv@gmail.com</strong> from the Google account associated with your SecretGPV profile.</li>
-            <li>Include your <strong>Paddle Order ID</strong> and a screenshot of the payment confirmation.</li>
-            <li>Provide a brief explanation of the technical issue or the reason for the request.</li>
-          </ol>
-          <p className="mt-4 italic">
-            Requests must be submitted within **24 hours** of the transaction. Our team will review the server logs and respond within 2-3 business days.
-          </p>
+          <div className="bg-green-500/10 border border-green-500/20 p-5 rounded-2xl">
+            <p className="text-sm mb-2 font-medium">Email us at <span className="text-green-400 underline">secretgpv@gmail.com</span> with:</p>
+            <ul className="text-sm space-y-1 text-white/80 list-decimal pl-4">
+              <li>Your registered Google Email</li>
+              <li>Transaction ID / Payment Screenshot</li>
+              <li>Reason for refund</li>
+            </ul>
+          </div>
         </section>
 
-        {/* Section 6: Cancellation */}
-        <section>
-          <h2 className="text-2xl font-bold text-white mb-4">6. Cancellation of Subscriptions</h2>
-          <p>
-            If you have subscribed to a recurring plan (if applicable), you can cancel at any time through the "Billing" section of your dashboard. Upon cancellation, you will retain access to premium features until the end of your current billing cycle, but no pro-rated refunds will be issued for the remaining days.
-          </p>
-        </section>
-
-        {/* Section 7: Contact */}
-        <section className="pt-8 border-t border-white/10">
-          <h2 className="text-2xl font-bold text-white mb-4">7. Contact Information</h2>
-          <p className="mb-2">For any billing-related concerns, please reach out to us:</p>
-          <p className="text-green-400 font-mono">Email: secretgpv@gmail.com</p>
-          <p className="text-white/60 mt-4">SecretGPV Administration | Multan, Pakistan</p>
+        {/* Section 6: Support */}
+        <section className="pt-8 border-t border-white/10 text-center md:text-left">
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">6. Billing Support</h2>
+          <p className="text-white/60 mb-2 font-medium italic">Managed by SecretGPV Administration</p>
+          <p className="text-green-400 font-mono text-lg">secretgpv@gmail.com</p>
+          <p className="text-xs text-white/30 mt-6 tracking-widest uppercase">Multan, Pakistan</p>
         </section>
 
       </div>
@@ -92,4 +107,4 @@ const Refunds: React.FC = () => (
 );
 
 export default Refunds;
-        
+
