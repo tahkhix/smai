@@ -5,7 +5,7 @@ import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from "fi
 import { db } from "@/lib/firebase";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { toast } from "sonner";
-import { Copy, Upload, CheckCircle, AlertCircle, Loader2, X, Globe } from "lucide-react";
+import { Copy, Upload, CheckCircle, AlertCircle, Loader2, X, Globe, Bitcoin, Building2 } from "lucide-react";
 import easypaisaLogo from "@/assets/easypaisa-logo.jpg";
 
 const USD_TO_PKR = 280;
