@@ -443,6 +443,155 @@ const Admin: React.FC = () => {
           </div>
         )}
 
+        {(tab === "crypto_orders" || tab === "bank_orders") && (() => {
+          const isCrypto = tab === "crypto_orders";
+          const allOrders: any[] = isCrypto ? cryptoOrders : bankOrders;
+          const filtered = filterByRange(allOrders, orderFilter, orderFromDate, orderToDate);
+          const todayCount = filterByRange(allOrders, "today").length;
+          const userByUid = (firebaseUid: string) => users.find((u) => u.uid === firebaseUid);
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <h3 className="font-semibold flex items-center gap-2">
+                  {isCrypto ? <Bitcoin className="w-5 h-5 text-emerald-400" /> : <Building2 className="w-5 h-5 text-blue-400" />}
+                  {isCrypto ? "Crypto" : "Bank"} Payments ({filtered.length})
+                </h3>
+                <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold">
+                  Today: {todayCount} {todayCount === 1 ? "Request" : "Requests"}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap items-center gap-2">
+                <Filter className="w-4 h-4 text-white/40" />
+                {(["all", "today", "yesterday", "7days", "custom"] as FilterRange[]).map((r) => (
+                  <button key={r} onClick={() => setOrderFilter(r)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${orderFilter === r ? "bg-green-500 text-white" : "bg-white/5 text-white/60 hover:bg-white/10"}`}>
+                    {r === "all" ? "All" : r === "today" ? "Today" : r === "yesterday" ? "Yesterday" : r === "7days" ? "Last 7 days" : "Custom"}
+                  </button>
+                ))}
+                {orderFilter === "custom" && (
+                  <div className="flex items-center gap-2 ml-2">
+                    <input type="date" value={orderFromDate} onChange={(e) => setOrderFromDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                    <span className="text-white/40 text-xs">to</span>
+                    <input type="date" value={orderToDate} onChange={(e) => setOrderToDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                  </div>
+                )}
+              </div>
+              {filtered.length === 0 && <p className="text-white/40 text-sm">No orders for this filter.</p>}
+              {filtered.map((o) => {
+                const u = userByUid(o.firebaseUid);
+                const isBlocked = !!u?.blocked;
+                const dt = fmtDateTime(o.createdAt);
+                return (
+                  <div key={o.id} className={`p-4 rounded-2xl border ${isBlocked ? "bg-red-500/5 border-red-500/30" : "bg-white/5 border-white/10"}`}>
+                    <div className="flex flex-col md:flex-row gap-4">
+                      <img src={o.screenshotUrl} alt="Receipt" onClick={() => setLightbox(o.screenshotUrl)}
+                        className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${o.status === "pending" ? "bg-yellow-500/20 text-yellow-400" : o.status === "approved" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>{o.status}</span>
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-semibold">{o.plan}</span>
+                          {isBlocked && <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/30 text-red-300 font-semibold flex items-center gap-1"><Ban className="w-3 h-3" /> Blocked</span>}
+                          <span className="text-xs text-white/40">{dt.day}, {dt.date} • {dt.time}</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm">
+                          <div><span className="text-white/40">Name:</span> {o.name}</div>
+                          <div className="truncate"><span className="text-white/40">Email:</span> {o.email}</div>
+                          <div><span className="text-white/40">Amount:</span> <span className="font-semibold text-emerald-400">${o.amount} USD</span></div>
+                          {isCrypto && <div className="truncate"><span className="text-white/40">TXID:</span> <span className="font-mono text-xs">{o.txid}</span></div>}
+                          {!isCrypto && <div><span className="text-white/40">Sender:</span> {o.senderName}</div>}
+                          {isCrypto && <div><span className="text-white/40">Coin:</span> {o.coin}</div>}
+                        </div>
+                        <div className="flex gap-2 mt-3 flex-wrap">
+                          {o.status === "pending" && (
+                            <>
+                              <button onClick={() => approveGenericOrder(isCrypto ? "crypto_orders" : "bank_orders", o)} className="px-4 py-2 rounded-xl bg-green-500/20 text-green-400 hover:bg-green-500/30 transition flex items-center gap-1.5 text-sm font-semibold"><Check className="w-4 h-4" /> Approve</button>
+                              <button onClick={() => rejectGenericOrder(isCrypto ? "crypto_orders" : "bank_orders", o)} className="px-4 py-2 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition flex items-center gap-1.5 text-sm font-semibold"><X className="w-4 h-4" /> Reject</button>
+                            </>
+                          )}
+                          {u && (
+                            <button
+                              onClick={() => toggleBlockUser(o.firebaseUid, isBlocked)}
+                              className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 text-sm font-semibold ${isBlocked ? "bg-white/10 text-white/70 hover:bg-white/20" : "bg-red-600/30 text-red-300 hover:bg-red-600/50"}`}>
+                              {isBlocked ? <><UserCheck className="w-4 h-4" /> Unblock User</> : <><Ban className="w-4 h-4" /> Block User</>}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
+
+        {tab === "crypto_edit" && (
+          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg space-y-3">
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><Bitcoin className="w-5 h-5 text-emerald-400" /> Crypto Payment Settings</h3>
+            <p className="text-xs text-white/50 mb-2">Only ONE active coin at a time. Changes apply in real-time.</p>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Coin Name</label>
+              <input value={coinName} onChange={(e) => setCoinName(e.target.value)} placeholder="USDT (TRC20)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Network Type</label>
+              <input value={networkType} onChange={(e) => setNetworkType(e.target.value)} placeholder="TRC20" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Wallet Address</label>
+              <input value={walletAddress} onChange={(e) => setWalletAddress(e.target.value)} placeholder="T..." className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block flex items-center gap-1"><QrCode className="w-3 h-3" /> QR Code Image</label>
+              <div className="flex items-center gap-3">
+                {qrUrl ? (
+                  <img src={qrUrl} alt="QR" className="w-24 h-24 rounded-xl bg-white p-2 object-contain" />
+                ) : (
+                  <div className="w-24 h-24 rounded-xl bg-white/5 border border-dashed border-white/20 flex items-center justify-center text-[10px] text-white/30">No QR</div>
+                )}
+                <label className="flex-1 cursor-pointer p-3 rounded-xl bg-white/5 border border-dashed border-white/20 hover:border-emerald-500/50 text-center text-xs">
+                  <Upload className="w-4 h-4 mx-auto mb-1 text-white/40" />
+                  {qrUploading ? "Uploading..." : "Upload QR (Cloudinary)"}
+                  <input type="file" accept="image/*" hidden onChange={(e) => onQrFile(e.target.files?.[0] || null)} />
+                </label>
+              </div>
+            </div>
+            <button onClick={saveCryptoSettings} disabled={cryptoSaving} className="px-6 py-2.5 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #10b981, #059669)" }}>
+              {cryptoSaving ? "Saving..." : "Update Payment Details"}
+            </button>
+          </div>
+        )}
+
+        {tab === "bank_edit" && (
+          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg space-y-3">
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><Building2 className="w-5 h-5 text-blue-400" /> Bank Payment Settings</h3>
+            <div className="flex items-center justify-between bg-black/30 p-3 rounded-xl">
+              <div>
+                <p className="text-sm font-semibold">{bankEnabled ? "🟢 Bank option visible to users" : "⚫ Bank option hidden"}</p>
+                <p className="text-[11px] text-white/40">Toggle visibility on the user payment page.</p>
+              </div>
+              <button onClick={() => setBankEnabled(!bankEnabled)} className={`relative w-14 h-7 rounded-full transition ${bankEnabled ? "bg-blue-500" : "bg-white/20"}`}>
+                <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${bankEnabled ? "translate-x-7" : ""}`} />
+              </button>
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Holder Name</label>
+              <input value={bankHolder} onChange={(e) => setBankHolder(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">IBAN</label>
+              <input value={bankIban} onChange={(e) => setBankIban(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">SWIFT Code</label>
+              <input value={bankSwift} onChange={(e) => setBankSwift(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none" />
+            </div>
+            <button onClick={saveBankSettings} disabled={bankSaving} className="px-6 py-2.5 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #3b82f6, #2563eb)" }}>
+              {bankSaving ? "Saving..." : "Save Bank Details"}
+            </button>
+          </div>
+        )}
+
         {tab === "payment" && (
           <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg">
             <h3 className="font-semibold mb-4 flex items-center gap-2"><Settings className="w-5 h-5 text-green-500" /> EasyPaisa Receiver Settings</h3>
