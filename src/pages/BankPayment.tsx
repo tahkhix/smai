@@ -37,7 +37,9 @@ const BankPayment: React.FC = () => {
         setHolder(d.holderName || "Not configured");
         setIban(d.iban || "Not configured");
         setSwift(d.swift || "Not configured");
-      } else { setEnabled(false); }
+      } else { 
+        setEnabled(false); 
+      }
     });
     return () => unsub();
   }, []);
@@ -63,9 +65,11 @@ const BankPayment: React.FC = () => {
     setSubmitting(true);
     setUploading(true);
     try {
-      const screenshotUrl = await uploadToCloudinary(file);
+      // 1. Upload to Cloudinary
+      const imageUrl = await uploadToCloudinary(file);
       setUploading(false);
 
+      // 2. Submit to Firestore with 'receiptUrl' to match Rules
       await addDoc(collection(db, "bank_orders"), {
         uid: userData.numericUid || "",
         firebaseUid: userData.uid,
@@ -78,24 +82,33 @@ const BankPayment: React.FC = () => {
         holderName: holder,
         iban,
         swift,
-        screenshotUrl,
-        status: "pending",
-        createdAt: serverTimestamp(),
+        receiptUrl: imageUrl, // FIX: Changed from screenshotUrl to receiptUrl
+        status: "pending",     // Required by rules
+        createdAt: serverTimestamp(), // Required by rules
       });
 
       setSuccess(true);
+
+      // 3. Admin Notification
       setTimeout(async () => {
         try {
           await addDoc(collection(db, "admin_messages"), {
             user_uid: userData.numericUid || "",
             message: `Dear ${userData.displayName || "User"},\n\nYour bank transfer request has been submitted.\nWe'll verify and activate your plan within 6–24 hours.\n\n— SecretGPV Official`,
-            is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+            is_seen: false, 
+            verify_enabled: false, 
+            credits: 0, 
+            timestamp: serverTimestamp(),
           });
-        } catch {}
-      }, 5000);
+        } catch (adminErr) {
+          console.error("Admin msg error:", adminErr);
+        }
+      }, 2000);
+
       setTimeout(() => navigate("/dashboard"), 3500);
     } catch (e: any) {
-      toast.error(e.message || "Submission failed");
+      console.error("Submission Error:", e);
+      toast.error(e.message || "Permission denied. Check if Firestore rules are published.");
     } finally {
       setSubmitting(false);
       setUploading(false);
@@ -205,7 +218,7 @@ const BankPayment: React.FC = () => {
         <button
           onClick={handleSubmit}
           disabled={submitting}
-          className="w-full mt-5 py-3.5 rounded-2xl font-bold text-white transition hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_10px_40px_rgba(59,130,246,0.35)]"
+          className="w-full mt-5 py-3.5 rounded-2xl font-bold text-white transition hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_10px_40px_rgba(59,130,246,0.35)]"
           style={{ background: "linear-gradient(135deg, #3b82f6, #2563eb)" }}
         >
           {submitting ? (<><Loader2 className="w-4 h-4 animate-spin" /> {uploading ? "Uploading..." : "Submitting..."}</>) : "Submit Payment Request"}
