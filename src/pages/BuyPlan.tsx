@@ -158,19 +158,29 @@ const BuyPlan: React.FC = () => {
               className="w-full p-4 rounded-2xl bg-green-500/10 border border-green-500/30 hover:bg-green-500/20 transition flex items-center gap-3"
             >
               <span className="text-2xl">🇵🇰</span>
-              <div className="text-left">
-                <p className="font-semibold text-white">Pakistani User</p>
-                <p className="text-xs text-white/50">EasyPaisa available</p>
+              <div className="text-left flex-1">
+                <p className="font-semibold text-white">EasyPaisa</p>
+                <p className="text-xs text-white/50">For Pakistani users</p>
               </div>
             </button>
             <button
-              onClick={() => setRegion("intl")}
-              className="w-full p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition flex items-center gap-3"
+              onClick={() => navigate(`/crypto-payment?plan=${planKey}`)}
+              className="w-full p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition flex items-center gap-3"
             >
-              <span className="text-2xl">🌍</span>
-              <div className="text-left">
-                <p className="font-semibold text-white">Other Country</p>
-                <p className="text-xs text-white/50">International gateway</p>
+              <Bitcoin className="w-7 h-7 text-emerald-400" />
+              <div className="text-left flex-1">
+                <p className="font-semibold text-white">Crypto (USDT TRC20)</p>
+                <p className="text-xs text-white/50">International • Instant</p>
+              </div>
+            </button>
+            <button
+              onClick={() => navigate(`/bank-payment?plan=${planKey}`)}
+              className="w-full p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 transition flex items-center gap-3"
+            >
+              <Building2 className="w-7 h-7 text-blue-400" />
+              <div className="text-left flex-1">
+                <p className="font-semibold text-white">Bank Transfer</p>
+                <p className="text-xs text-white/50">International wire</p>
               </div>
             </button>
           </div>
