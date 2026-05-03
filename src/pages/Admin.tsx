@@ -129,6 +129,16 @@ const Admin: React.FC = () => {
       list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       setPlanOrders(list);
     });
+    const unsubCrypto = onSnapshot(collection(db, "crypto_orders"), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as CryptoOrder));
+      list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setCryptoOrders(list);
+    });
+    const unsubBank = onSnapshot(collection(db, "bank_orders"), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as BankOrder));
+      list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setBankOrders(list);
+    });
     const unsubTuts = onSnapshot(collection(db, "tutorials"), (snap) => {
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Tutorial));
       list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -139,8 +149,14 @@ const Admin: React.FC = () => {
     const unsubMaint = onSnapshot(doc(db, "settings", "maintenance"), (snap) => { setMaintenanceEnabled(!!snap.data()?.enabled); });
     getDoc(doc(db, "settings", "payment")).then((snap) => { if (snap.exists()) { const d = snap.data(); setRecvName(d.receiverName || ""); setRecvNumber(d.receiverNumber || ""); } });
     getDoc(doc(db, "settings", "cloudinary")).then((snap) => { if (snap.exists()) { setCloudName(snap.data().cloudName || ""); } });
+    const unsubCryptoCfg = onSnapshot(doc(db, "settings", "crypto"), (snap) => {
+      if (snap.exists()) { const d = snap.data(); setCoinName(d.coinName || "USDT (TRC20)"); setWalletAddress(d.walletAddress || ""); setNetworkType(d.network || "TRC20"); setQrUrl(d.qrUrl || ""); }
+    });
+    const unsubBankCfg = onSnapshot(doc(db, "settings", "bank"), (snap) => {
+      if (snap.exists()) { const d = snap.data(); setBankEnabled(d.enabled !== false); setBankHolder(d.holderName || ""); setBankIban(d.iban || ""); setBankSwift(d.swift || ""); }
+    });
     setLoading(false);
-    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubTuts(); unsubMaint(); };
+    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubCrypto(); unsubBank(); unsubTuts(); unsubMaint(); unsubCryptoCfg(); unsubBankCfg(); };
   }, [userData]);
 
   const saveAnnouncement = async () => { setAnnSaving(true); try { await setDoc(doc(db, "settings", "announcement"), { enabled: annEnabled, text: annText, url: annUrl || null, updatedAt: serverTimestamp() }); toast.success("Saved!"); } catch { toast.error("Failed"); } setAnnSaving(false); };
