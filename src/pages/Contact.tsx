@@ -60,7 +60,7 @@ const Contact: React.FC = () => (
             <h3 className="text-lg font-semibold text-white mb-2 underline decoration-green-500/50">Location</h3>
             <p className="text-sm text-white/50">
               SecretGPV Operations<br />
-              Multan, Punjab, Pakistan
+              Pakistan & United Kingdom 
             </p>
           </section>
 
