@@ -95,7 +95,7 @@ const Privacy: React.FC = () => (
           <h2 className="text-xl md:text-2xl font-bold text-white mb-3">6. Support</h2>
           <p className="text-white/60 mb-2">Have questions? Reach out to us:</p>
           <p className="text-green-400 font-mono text-lg">secretgpv@gmail.com</p>
-          <p className="text-xs text-white/40 mt-6 font-medium">Multan, Punjab, Pakistan.</p>
+          <p className="text-xs text-white/40 mt-6 font-medium"> Pakistan & United Kingdom.</p>
         </section>
 
       </div>
