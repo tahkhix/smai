@@ -6,16 +6,47 @@ import { db } from "@/lib/firebase";
 import { clearCloudNameCache } from "@/lib/cloudinary";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2 } from "lucide-react";
+import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2, Bitcoin, Building2, Ban, UserCheck, Filter, Upload, QrCode } from "lucide-react";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
-interface UserEntry { uid: string; email: string; displayName: string; credits: number; planName: string; inviteCode: string; isAdmin: boolean; createdAt: any; numericUid?: string; }
+interface UserEntry { uid: string; email: string; displayName: string; credits: number; planName: string; inviteCode: string; isAdmin: boolean; createdAt: any; numericUid?: string; blocked?: boolean; }
 interface VaultEntry { id: string; ownerId: string; status: string; viewCount: number; }
 interface CustomApp { id: string; uid: string; fullName: string; companyName: string; creditsRequired: number; gmail: string; description: string; joinDate: any; }
 interface PlanOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; easypaisaName: string; easypaisaNumber: string; screenshotUrl: string; status: string; createdAt: any; }
+interface CryptoOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; coin: string; network: string; walletAddress: string; txid: string; screenshotUrl: string; status: string; createdAt: any; }
+interface BankOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; senderName: string; screenshotUrl: string; status: string; createdAt: any; }
 interface Tutorial { id: string; title: string; videoUrl?: string; videoUrlEn?: string; videoUrlUr?: string; thumbnail: string; createdAt: any; }
 
 const PLAN_CREDITS: Record<string, number> = { Pro: 500, Premium: 1200, Elite: 3500 };
 const PLAN_DAYS: Record<string, number> = { Pro: 30, Premium: 30, Elite: 30 };
+
+type FilterRange = "all" | "today" | "yesterday" | "7days" | "custom";
+const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const filterByRange = <T extends { createdAt: any }>(items: T[], range: FilterRange, customFrom?: string, customTo?: string): T[] => {
+  if (range === "all") return items;
+  const now = new Date();
+  let from = new Date(0), to = new Date(8640000000000000);
+  if (range === "today") { from = startOfDay(now); }
+  else if (range === "yesterday") { const y = new Date(now); y.setDate(y.getDate() - 1); from = startOfDay(y); to = startOfDay(now); }
+  else if (range === "7days") { const s = new Date(now); s.setDate(s.getDate() - 7); from = s; }
+  else if (range === "custom") {
+    if (customFrom) from = new Date(customFrom);
+    if (customTo) { to = new Date(customTo); to.setHours(23, 59, 59, 999); }
+  }
+  return items.filter((it) => {
+    const t = it.createdAt?.toDate?.() || (it.createdAt?.seconds ? new Date(it.createdAt.seconds * 1000) : null);
+    return t && t >= from && t <= to;
+  });
+};
+const fmtDateTime = (ts: any) => {
+  if (!ts) return { date: "-", time: "-", day: "-" };
+  const d = ts.toDate ? ts.toDate() : ts.seconds ? new Date(ts.seconds * 1000) : null;
+  if (!d) return { date: "-", time: "-", day: "-" };
+  const date = d.toLocaleDateString();
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
+  const day = d.toLocaleDateString(undefined, { weekday: "long" });
+  return { date, time, day };
+};
 
 const Admin: React.FC = () => {
   const { userData } = useAuth();
