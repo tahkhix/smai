@@ -87,7 +87,7 @@ const Terms: React.FC = () => (
         <section>
           <h2 className="text-xl md:text-2xl font-bold text-white mb-3">7. Governing Law</h2>
           <p>
-            These terms are governed by the laws of **Pakistan**. Any disputes will be handled exclusively in the courts of **Multan, Punjab**.
+            These terms are governed by the laws of **Pakistan**. Any disputes will be handled exclusively in the courts of **Operational in Pakistan & United Kingdom”**.
           </p>
         </section>
 
@@ -96,7 +96,7 @@ const Terms: React.FC = () => (
           <h2 className="text-xl md:text-2xl font-bold text-white mb-3">8. Contact Us</h2>
           <p className="text-white/60 mb-2">For support or billing issues:</p>
           <p className="text-green-400 font-mono text-lg">secretgpv@gmail.com</p>
-          <p className="text-xs text-white/40 mt-6 uppercase tracking-widest italic">© 2026 SecretGPV. Multan, Pakistan.</p>
+          <p className="text-xs text-white/40 mt-6 uppercase tracking-widest italic">© 2026 SecretGPV. Global Digital Service Provider.</p>
         </section>
 
       </div>
