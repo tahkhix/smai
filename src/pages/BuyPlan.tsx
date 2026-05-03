@@ -189,25 +189,7 @@ const BuyPlan: React.FC = () => {
     );
   }
 
-  if (region === "intl") {
-    return (
-      <div className="min-h-screen bg-[#0f172a] text-white flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <Globe className="w-14 h-14 text-yellow-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold mb-3">International Payment Gateway</h1>
-          <p className="text-yellow-300 text-lg font-semibold mb-2">Coming Soon 🚀</p>
-          <p className="text-white/50 text-sm mb-6">We're working hard to bring international payments. Stay tuned!</p>
-          <button
-            onClick={() => navigate("/pricing")}
-            className="px-6 py-3 rounded-xl font-semibold text-white"
-            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}
-          >
-            Back to Plans
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // Pakistani EasyPaisa flow
 
   // Pakistani flow
   return (
