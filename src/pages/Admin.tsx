@@ -6,27 +6,80 @@ import { db } from "@/lib/firebase";
 import { clearCloudNameCache } from "@/lib/cloudinary";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2 } from "lucide-react";
+import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2, Bitcoin, Building2, Ban, UserCheck, Filter, Upload, QrCode } from "lucide-react";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 
-interface UserEntry { uid: string; email: string; displayName: string; credits: number; planName: string; inviteCode: string; isAdmin: boolean; createdAt: any; numericUid?: string; }
+interface UserEntry { uid: string; email: string; displayName: string; credits: number; planName: string; inviteCode: string; isAdmin: boolean; createdAt: any; numericUid?: string; blocked?: boolean; }
 interface VaultEntry { id: string; ownerId: string; status: string; viewCount: number; }
 interface CustomApp { id: string; uid: string; fullName: string; companyName: string; creditsRequired: number; gmail: string; description: string; joinDate: any; }
 interface PlanOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; easypaisaName: string; easypaisaNumber: string; screenshotUrl: string; status: string; createdAt: any; }
+interface CryptoOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; coin: string; network: string; walletAddress: string; txid: string; screenshotUrl: string; status: string; createdAt: any; }
+interface BankOrder { id: string; uid: string; firebaseUid: string; name: string; email: string; plan: string; amount: number; senderName: string; screenshotUrl: string; status: string; createdAt: any; }
 interface Tutorial { id: string; title: string; videoUrl?: string; videoUrlEn?: string; videoUrlUr?: string; thumbnail: string; createdAt: any; }
 
 const PLAN_CREDITS: Record<string, number> = { Pro: 500, Premium: 1200, Elite: 3500 };
 const PLAN_DAYS: Record<string, number> = { Pro: 30, Premium: 30, Elite: 30 };
 
+type FilterRange = "all" | "today" | "yesterday" | "7days" | "custom";
+const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const filterByRange = <T extends { createdAt: any }>(items: T[], range: FilterRange, customFrom?: string, customTo?: string): T[] => {
+  if (range === "all") return items;
+  const now = new Date();
+  let from = new Date(0), to = new Date(8640000000000000);
+  if (range === "today") { from = startOfDay(now); }
+  else if (range === "yesterday") { const y = new Date(now); y.setDate(y.getDate() - 1); from = startOfDay(y); to = startOfDay(now); }
+  else if (range === "7days") { const s = new Date(now); s.setDate(s.getDate() - 7); from = s; }
+  else if (range === "custom") {
+    if (customFrom) from = new Date(customFrom);
+    if (customTo) { to = new Date(customTo); to.setHours(23, 59, 59, 999); }
+  }
+  return items.filter((it) => {
+    const t = it.createdAt?.toDate?.() || (it.createdAt?.seconds ? new Date(it.createdAt.seconds * 1000) : null);
+    return t && t >= from && t <= to;
+  });
+};
+const fmtDateTime = (ts: any) => {
+  if (!ts) return { date: "-", time: "-", day: "-" };
+  const d = ts.toDate ? ts.toDate() : ts.seconds ? new Date(ts.seconds * 1000) : null;
+  if (!d) return { date: "-", time: "-", day: "-" };
+  const date = d.toLocaleDateString();
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
+  const day = d.toLocaleDateString(undefined, { weekday: "long" });
+  return { date, time, day };
+};
+
 const Admin: React.FC = () => {
   const { userData } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"stats" | "orders" | "users" | "announce" | "custom" | "features" | "inbox" | "payment" | "cloudinary" | "tutorials">("stats");
+  const [tab, setTab] = useState<"stats" | "orders" | "crypto_orders" | "crypto_edit" | "bank_orders" | "bank_edit" | "users" | "announce" | "custom" | "features" | "inbox" | "payment" | "cloudinary" | "tutorials">("stats");
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [vaults, setVaults] = useState<VaultEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState<CustomApp[]>([]);
   const [planOrders, setPlanOrders] = useState<PlanOrder[]>([]);
+  const [cryptoOrders, setCryptoOrders] = useState<CryptoOrder[]>([]);
+  const [bankOrders, setBankOrders] = useState<BankOrder[]>([]);
   const [tutorials, setTutorials] = useState<Tutorial[]>([]);
+
+  // Filters
+  const [orderFilter, setOrderFilter] = useState<FilterRange>("all");
+  const [orderFromDate, setOrderFromDate] = useState("");
+  const [orderToDate, setOrderToDate] = useState("");
+
+  // Crypto edit
+  const [coinName, setCoinName] = useState("USDT (TRC20)");
+  const [walletAddress, setWalletAddress] = useState("");
+  const [networkType, setNetworkType] = useState("TRC20");
+  const [qrUrl, setQrUrl] = useState("");
+  const [cryptoSaving, setCryptoSaving] = useState(false);
+  const [qrUploading, setQrUploading] = useState(false);
+
+  // Bank edit
+  const [bankEnabled, setBankEnabled] = useState(true);
+  const [bankHolder, setBankHolder] = useState("");
+  const [bankIban, setBankIban] = useState("");
+  const [bankSwift, setBankSwift] = useState("");
+  const [bankSaving, setBankSaving] = useState(false);
   const [lightbox, setLightbox] = useState<string>("");
 
   // Announcement
@@ -76,6 +129,16 @@ const Admin: React.FC = () => {
       list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       setPlanOrders(list);
     });
+    const unsubCrypto = onSnapshot(collection(db, "crypto_orders"), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as CryptoOrder));
+      list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setCryptoOrders(list);
+    });
+    const unsubBank = onSnapshot(collection(db, "bank_orders"), (snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as BankOrder));
+      list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setBankOrders(list);
+    });
     const unsubTuts = onSnapshot(collection(db, "tutorials"), (snap) => {
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Tutorial));
       list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -86,8 +149,14 @@ const Admin: React.FC = () => {
     const unsubMaint = onSnapshot(doc(db, "settings", "maintenance"), (snap) => { setMaintenanceEnabled(!!snap.data()?.enabled); });
     getDoc(doc(db, "settings", "payment")).then((snap) => { if (snap.exists()) { const d = snap.data(); setRecvName(d.receiverName || ""); setRecvNumber(d.receiverNumber || ""); } });
     getDoc(doc(db, "settings", "cloudinary")).then((snap) => { if (snap.exists()) { setCloudName(snap.data().cloudName || ""); } });
+    const unsubCryptoCfg = onSnapshot(doc(db, "settings", "crypto"), (snap) => {
+      if (snap.exists()) { const d = snap.data(); setCoinName(d.coinName || "USDT (TRC20)"); setWalletAddress(d.walletAddress || ""); setNetworkType(d.network || "TRC20"); setQrUrl(d.qrUrl || ""); }
+    });
+    const unsubBankCfg = onSnapshot(doc(db, "settings", "bank"), (snap) => {
+      if (snap.exists()) { const d = snap.data(); setBankEnabled(d.enabled !== false); setBankHolder(d.holderName || ""); setBankIban(d.iban || ""); setBankSwift(d.swift || ""); }
+    });
     setLoading(false);
-    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubTuts(); unsubMaint(); };
+    return () => { unsubUsers(); unsubVaults(); unsubApps(); unsubOrders(); unsubCrypto(); unsubBank(); unsubTuts(); unsubMaint(); unsubCryptoCfg(); unsubBankCfg(); };
   }, [userData]);
 
   const saveAnnouncement = async () => { setAnnSaving(true); try { await setDoc(doc(db, "settings", "announcement"), { enabled: annEnabled, text: annText, url: annUrl || null, updatedAt: serverTimestamp() }); toast.success("Saved!"); } catch { toast.error("Failed"); } setAnnSaving(false); };
@@ -180,6 +249,90 @@ const Admin: React.FC = () => {
     } catch { toast.error("Failed"); }
   };
 
+  // Generic approve/reject for crypto + bank
+  const approveGenericOrder = async (
+    coll: "crypto_orders" | "bank_orders",
+    order: { id: string; uid: string; firebaseUid: string; name: string; plan: string }
+  ) => {
+    try {
+      const days = PLAN_DAYS[order.plan] || 30;
+      const credits = PLAN_CREDITS[order.plan] || 0;
+      const expiry = new Date(Date.now() + days * 86400000);
+      await updateDoc(doc(db, "users", order.firebaseUid), {
+        planName: order.plan, planStatus: "active", credits, planStart: serverTimestamp(), planExpiry: expiry,
+      });
+      await updateDoc(doc(db, coll, order.id), { status: "approved", reviewedAt: serverTimestamp() });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: order.uid,
+        message: `🎉 Congratulations ${order.name}!\n\nYour ${order.plan} Plan has been approved and activated.\nYou received ${credits} credits, valid for ${days} days.\n\n— SecretGPV`,
+        is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+      });
+      toast.success(`${order.plan} approved for ${order.name}`);
+    } catch (e: any) { toast.error(e.message || "Failed"); }
+  };
+
+  const rejectGenericOrder = async (
+    coll: "crypto_orders" | "bank_orders",
+    order: { id: string; uid: string; name: string; plan: string }
+  ) => {
+    if (!confirm(`Reject order from ${order.name}?`)) return;
+    try {
+      await updateDoc(doc(db, coll, order.id), { status: "rejected", reviewedAt: serverTimestamp() });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: order.uid,
+        message: `Hi ${order.name},\n\nUnfortunately your ${order.plan} Plan payment could not be verified. Please contact support.\n\n— SecretGPV Team`,
+        is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+      });
+      toast.success("Order rejected");
+    } catch { toast.error("Failed"); }
+  };
+
+  const toggleBlockUser = async (firebaseUid: string, currentlyBlocked: boolean, reason?: string) => {
+    try {
+      await updateDoc(doc(db, "users", firebaseUid), {
+        blocked: !currentlyBlocked,
+        blockReason: !currentlyBlocked ? (reason || "For fake screenshot sending") : "",
+        blockedAt: !currentlyBlocked ? serverTimestamp() : null,
+      });
+      toast.success(currentlyBlocked ? "User unblocked" : "🚫 User blocked");
+    } catch (e: any) { toast.error(e.message || "Failed"); }
+  };
+
+  const saveCryptoSettings = async () => {
+    if (!walletAddress.trim()) return toast.error("Wallet address required");
+    setCryptoSaving(true);
+    try {
+      await setDoc(doc(db, "settings", "crypto"), {
+        coinName: coinName.trim(), walletAddress: walletAddress.trim(), network: networkType.trim(), qrUrl: qrUrl.trim(), updatedAt: serverTimestamp(),
+      }, { merge: true });
+      toast.success("Crypto settings updated!");
+    } catch { toast.error("Failed"); }
+    setCryptoSaving(false);
+  };
+
+  const onQrFile = async (f: File | null) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) return toast.error("Please upload an image");
+    setQrUploading(true);
+    try {
+      const url = await uploadToCloudinary(f);
+      setQrUrl(url);
+      toast.success("QR uploaded — click Save to apply");
+    } catch (e: any) { toast.error(e.message || "Upload failed"); }
+    setQrUploading(false);
+  };
+
+  const saveBankSettings = async () => {
+    setBankSaving(true);
+    try {
+      await setDoc(doc(db, "settings", "bank"), {
+        enabled: bankEnabled, holderName: bankHolder.trim(), iban: bankIban.trim(), swift: bankSwift.trim(), updatedAt: serverTimestamp(),
+      }, { merge: true });
+      toast.success("Bank settings updated!");
+    } catch { toast.error("Failed"); }
+    setBankSaving(false);
+  };
+
   const lookupUser = () => { const found = users.find((u) => u.numericUid === cpUid.trim()); if (!found) { toast.error("User not found"); return; } setCpUser(found); setCpStep(2); };
   const sendCustomMessage = async () => {
     if (!cpMessage.trim()) return toast.error("Message required");
@@ -201,10 +354,18 @@ const Admin: React.FC = () => {
   const now = Date.now();
   const last24h = users.filter((u) => { const created = u.createdAt?.toDate?.() || (u.createdAt?.seconds ? new Date(u.createdAt.seconds * 1000) : null); return created && now - created.getTime() < 86400000; }).length;
   const pendingOrders = planOrders.filter((o) => o.status === "pending").length;
+  const pendingCrypto = cryptoOrders.filter((o) => o.status === "pending").length;
+  const pendingBank = bankOrders.filter((o) => o.status === "pending").length;
 
-  const tabs = ["stats", "orders", "users", "payment", "cloudinary", "tutorials", "announce", "custom", "features", "inbox"] as const;
+  const tabs = ["stats", "orders", "crypto_orders", "crypto_edit", "bank_orders", "bank_edit", "users", "payment", "cloudinary", "tutorials", "announce", "custom", "features", "inbox"] as const;
   const tabLabels: Record<string, string> = {
-    stats: "Stats", orders: `Plan Orders${pendingOrders ? ` (${pendingOrders})` : ""}`, users: "Users", payment: "Payment", cloudinary: "Cloudinary",
+    stats: "Stats",
+    orders: `EasyPaisa${pendingOrders ? ` (${pendingOrders})` : ""}`,
+    crypto_orders: `Crypto Payments${pendingCrypto ? ` (${pendingCrypto})` : ""}`,
+    crypto_edit: "Crypto Edit",
+    bank_orders: `Bank Payments${pendingBank ? ` (${pendingBank})` : ""}`,
+    bank_edit: "Bank Edit",
+    users: "Users", payment: "EasyPaisa Edit", cloudinary: "Cloudinary",
     tutorials: "Tutorials", announce: "Announce", custom: "Custom Plan", features: "Features", inbox: "Custom Apps"
   };
 
@@ -279,6 +440,155 @@ const Admin: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {(tab === "crypto_orders" || tab === "bank_orders") && (() => {
+          const isCrypto = tab === "crypto_orders";
+          const allOrders: any[] = isCrypto ? cryptoOrders : bankOrders;
+          const filtered = filterByRange(allOrders, orderFilter, orderFromDate, orderToDate);
+          const todayCount = filterByRange(allOrders, "today").length;
+          const userByUid = (firebaseUid: string) => users.find((u) => u.uid === firebaseUid);
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <h3 className="font-semibold flex items-center gap-2">
+                  {isCrypto ? <Bitcoin className="w-5 h-5 text-emerald-400" /> : <Building2 className="w-5 h-5 text-blue-400" />}
+                  {isCrypto ? "Crypto" : "Bank"} Payments ({filtered.length})
+                </h3>
+                <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold">
+                  Today: {todayCount} {todayCount === 1 ? "Request" : "Requests"}
+                </span>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap items-center gap-2">
+                <Filter className="w-4 h-4 text-white/40" />
+                {(["all", "today", "yesterday", "7days", "custom"] as FilterRange[]).map((r) => (
+                  <button key={r} onClick={() => setOrderFilter(r)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${orderFilter === r ? "bg-green-500 text-white" : "bg-white/5 text-white/60 hover:bg-white/10"}`}>
+                    {r === "all" ? "All" : r === "today" ? "Today" : r === "yesterday" ? "Yesterday" : r === "7days" ? "Last 7 days" : "Custom"}
+                  </button>
+                ))}
+                {orderFilter === "custom" && (
+                  <div className="flex items-center gap-2 ml-2">
+                    <input type="date" value={orderFromDate} onChange={(e) => setOrderFromDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                    <span className="text-white/40 text-xs">to</span>
+                    <input type="date" value={orderToDate} onChange={(e) => setOrderToDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                  </div>
+                )}
+              </div>
+              {filtered.length === 0 && <p className="text-white/40 text-sm">No orders for this filter.</p>}
+              {filtered.map((o) => {
+                const u = userByUid(o.firebaseUid);
+                const isBlocked = !!u?.blocked;
+                const dt = fmtDateTime(o.createdAt);
+                return (
+                  <div key={o.id} className={`p-4 rounded-2xl border ${isBlocked ? "bg-red-500/5 border-red-500/30" : "bg-white/5 border-white/10"}`}>
+                    <div className="flex flex-col md:flex-row gap-4">
+                      <img src={o.screenshotUrl} alt="Receipt" onClick={() => setLightbox(o.screenshotUrl)}
+                        className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${o.status === "pending" ? "bg-yellow-500/20 text-yellow-400" : o.status === "approved" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>{o.status}</span>
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-semibold">{o.plan}</span>
+                          {isBlocked && <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/30 text-red-300 font-semibold flex items-center gap-1"><Ban className="w-3 h-3" /> Blocked</span>}
+                          <span className="text-xs text-white/40">{dt.day}, {dt.date} • {dt.time}</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm">
+                          <div><span className="text-white/40">Name:</span> {o.name}</div>
+                          <div className="truncate"><span className="text-white/40">Email:</span> {o.email}</div>
+                          <div><span className="text-white/40">Amount:</span> <span className="font-semibold text-emerald-400">${o.amount} USD</span></div>
+                          {isCrypto && <div className="truncate"><span className="text-white/40">TXID:</span> <span className="font-mono text-xs">{o.txid}</span></div>}
+                          {!isCrypto && <div><span className="text-white/40">Sender:</span> {o.senderName}</div>}
+                          {isCrypto && <div><span className="text-white/40">Coin:</span> {o.coin}</div>}
+                        </div>
+                        <div className="flex gap-2 mt-3 flex-wrap">
+                          {o.status === "pending" && (
+                            <>
+                              <button onClick={() => approveGenericOrder(isCrypto ? "crypto_orders" : "bank_orders", o)} className="px-4 py-2 rounded-xl bg-green-500/20 text-green-400 hover:bg-green-500/30 transition flex items-center gap-1.5 text-sm font-semibold"><Check className="w-4 h-4" /> Approve</button>
+                              <button onClick={() => rejectGenericOrder(isCrypto ? "crypto_orders" : "bank_orders", o)} className="px-4 py-2 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition flex items-center gap-1.5 text-sm font-semibold"><X className="w-4 h-4" /> Reject</button>
+                            </>
+                          )}
+                          {u && (
+                            <button
+                              onClick={() => toggleBlockUser(o.firebaseUid, isBlocked)}
+                              className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 text-sm font-semibold ${isBlocked ? "bg-white/10 text-white/70 hover:bg-white/20" : "bg-red-600/30 text-red-300 hover:bg-red-600/50"}`}>
+                              {isBlocked ? <><UserCheck className="w-4 h-4" /> Unblock User</> : <><Ban className="w-4 h-4" /> Block User</>}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
+
+        {tab === "crypto_edit" && (
+          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg space-y-3">
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><Bitcoin className="w-5 h-5 text-emerald-400" /> Crypto Payment Settings</h3>
+            <p className="text-xs text-white/50 mb-2">Only ONE active coin at a time. Changes apply in real-time.</p>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Coin Name</label>
+              <input value={coinName} onChange={(e) => setCoinName(e.target.value)} placeholder="USDT (TRC20)" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Network Type</label>
+              <input value={networkType} onChange={(e) => setNetworkType(e.target.value)} placeholder="TRC20" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Wallet Address</label>
+              <input value={walletAddress} onChange={(e) => setWalletAddress(e.target.value)} placeholder="T..." className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block flex items-center gap-1"><QrCode className="w-3 h-3" /> QR Code Image</label>
+              <div className="flex items-center gap-3">
+                {qrUrl ? (
+                  <img src={qrUrl} alt="QR" className="w-24 h-24 rounded-xl bg-white p-2 object-contain" />
+                ) : (
+                  <div className="w-24 h-24 rounded-xl bg-white/5 border border-dashed border-white/20 flex items-center justify-center text-[10px] text-white/30">No QR</div>
+                )}
+                <label className="flex-1 cursor-pointer p-3 rounded-xl bg-white/5 border border-dashed border-white/20 hover:border-emerald-500/50 text-center text-xs">
+                  <Upload className="w-4 h-4 mx-auto mb-1 text-white/40" />
+                  {qrUploading ? "Uploading..." : "Upload QR (Cloudinary)"}
+                  <input type="file" accept="image/*" hidden onChange={(e) => onQrFile(e.target.files?.[0] || null)} />
+                </label>
+              </div>
+            </div>
+            <button onClick={saveCryptoSettings} disabled={cryptoSaving} className="px-6 py-2.5 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #10b981, #059669)" }}>
+              {cryptoSaving ? "Saving..." : "Update Payment Details"}
+            </button>
+          </div>
+        )}
+
+        {tab === "bank_edit" && (
+          <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg space-y-3">
+            <h3 className="font-semibold mb-2 flex items-center gap-2"><Building2 className="w-5 h-5 text-blue-400" /> Bank Payment Settings</h3>
+            <div className="flex items-center justify-between bg-black/30 p-3 rounded-xl">
+              <div>
+                <p className="text-sm font-semibold">{bankEnabled ? "🟢 Bank option visible to users" : "⚫ Bank option hidden"}</p>
+                <p className="text-[11px] text-white/40">Toggle visibility on the user payment page.</p>
+              </div>
+              <button onClick={() => setBankEnabled(!bankEnabled)} className={`relative w-14 h-7 rounded-full transition ${bankEnabled ? "bg-blue-500" : "bg-white/20"}`}>
+                <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${bankEnabled ? "translate-x-7" : ""}`} />
+              </button>
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">Holder Name</label>
+              <input value={bankHolder} onChange={(e) => setBankHolder(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">IBAN</label>
+              <input value={bankIban} onChange={(e) => setBankIban(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none" />
+            </div>
+            <div>
+              <label className="text-xs text-white/50 mb-1 block">SWIFT Code</label>
+              <input value={bankSwift} onChange={(e) => setBankSwift(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none" />
+            </div>
+            <button onClick={saveBankSettings} disabled={bankSaving} className="px-6 py-2.5 rounded-xl font-semibold text-white" style={{ background: "linear-gradient(135deg, #3b82f6, #2563eb)" }}>
+              {bankSaving ? "Saving..." : "Save Bank Details"}
+            </button>
           </div>
         )}
 

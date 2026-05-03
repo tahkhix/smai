@@ -25,6 +25,8 @@ export interface UserData {
   numericUid?: string;
   planExpiry?: any;
   planStart?: any;
+  blocked?: boolean;
+  blockReason?: string;
 }
 
 interface AuthContextType {

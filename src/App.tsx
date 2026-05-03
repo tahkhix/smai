@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SecurityOverlay from "@/components/SecurityOverlay";
 import MaintenanceGate from "@/components/MaintenanceGate";
+import BlockGate from "@/components/BlockGate";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -21,6 +22,8 @@ import Pricing from "./pages/Pricing";
 import Billing from "./pages/Billing";
 import CustomPlanOrder from "./pages/CustomPlanOrder";
 import BuyPlan from "./pages/BuyPlan";
+import CryptoPayment from "./pages/CryptoPayment";
+import BankPayment from "./pages/BankPayment";
 import Tutorials from "./pages/Tutorials";
 import TutorialPlayer from "./pages/TutorialPlayer";
 import Privacy from "./pages/Privacy";
@@ -41,6 +44,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <MaintenanceGate>
+          <BlockGate>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
@@ -48,6 +52,8 @@ const App = () => (
             <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
             <Route path="/custom-plan" element={<ProtectedRoute><CustomPlanOrder /></ProtectedRoute>} />
             <Route path="/buy-plan" element={<ProtectedRoute><BuyPlan /></ProtectedRoute>} />
+            <Route path="/crypto-payment" element={<ProtectedRoute><CryptoPayment /></ProtectedRoute>} />
+            <Route path="/bank-payment" element={<ProtectedRoute><BankPayment /></ProtectedRoute>} />
             <Route path="/tutorials" element={<ProtectedRoute><Tutorials /></ProtectedRoute>} />
             <Route path="/tutorials/:id" element={<ProtectedRoute><TutorialPlayer /></ProtectedRoute>} />
             <Route path="/privacy" element={<Privacy />} />
@@ -65,6 +71,7 @@ const App = () => (
             <Route path="/sxt-tahir" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </BlockGate>
           </MaintenanceGate>
         </AuthProvider>
       </BrowserRouter>
