@@ -46,7 +46,7 @@ const Footer: React.FC = () => {
               Secure. Private. Powerful Vault System. Built for privacy-conscious users worldwide.
             </p>
             <div className="flex flex-col gap-2 text-xs text-white/40">
-              <span className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> Multan, Punjab, Pakistan</span>
+              <span className="flex items-center gap-1.5"><MapPin className="w-3 h-3" /> Pakistan & United Kingdom</span>
               <a
                 href="https://secretgpv.vercel.app"
                 target="_blank"
@@ -91,7 +91,7 @@ const Footer: React.FC = () => {
             </div>
             <div className="mt-6 p-3 rounded-lg bg-white/5 border border-white/10">
               <p className="text-[10px] text-white/40 leading-relaxed">
-                <strong className="text-white/60">Merchant of Record:</strong> Our order process is conducted by our online reseller Paddle.com.
+                <strong className="text-white/60">Merchant of Record:</strong> Our order process is conducted by Crypto,Bank & Easypasa 
               </p>
             </div>
           </div>
@@ -101,11 +101,11 @@ const Footer: React.FC = () => {
           <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/40">
             <div className="flex flex-col sm:items-start items-center gap-1">
               <p>© 2026 SecretGPV. All rights reserved.</p>
-              <p className="text-[10px] opacity-70 italic">Operated by Santzix AI Solutions</p>
+              <p className="text-[10px] opacity-70 italic">Operated by SecretGPV AI Solutions</p>
             </div>
             <p className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Secure Payment Gateway by Paddle
+              Secure Payment Gateway by Crypto & Bank 🏦 
             </p>
           </div>
         </div>
