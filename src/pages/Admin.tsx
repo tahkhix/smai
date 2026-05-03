@@ -354,10 +354,18 @@ const Admin: React.FC = () => {
   const now = Date.now();
   const last24h = users.filter((u) => { const created = u.createdAt?.toDate?.() || (u.createdAt?.seconds ? new Date(u.createdAt.seconds * 1000) : null); return created && now - created.getTime() < 86400000; }).length;
   const pendingOrders = planOrders.filter((o) => o.status === "pending").length;
+  const pendingCrypto = cryptoOrders.filter((o) => o.status === "pending").length;
+  const pendingBank = bankOrders.filter((o) => o.status === "pending").length;
 
-  const tabs = ["stats", "orders", "users", "payment", "cloudinary", "tutorials", "announce", "custom", "features", "inbox"] as const;
+  const tabs = ["stats", "orders", "crypto_orders", "crypto_edit", "bank_orders", "bank_edit", "users", "payment", "cloudinary", "tutorials", "announce", "custom", "features", "inbox"] as const;
   const tabLabels: Record<string, string> = {
-    stats: "Stats", orders: `Plan Orders${pendingOrders ? ` (${pendingOrders})` : ""}`, users: "Users", payment: "Payment", cloudinary: "Cloudinary",
+    stats: "Stats",
+    orders: `EasyPaisa${pendingOrders ? ` (${pendingOrders})` : ""}`,
+    crypto_orders: `Crypto Payments${pendingCrypto ? ` (${pendingCrypto})` : ""}`,
+    crypto_edit: "Crypto Edit",
+    bank_orders: `Bank Payments${pendingBank ? ` (${pendingBank})` : ""}`,
+    bank_edit: "Bank Edit",
+    users: "Users", payment: "EasyPaisa Edit", cloudinary: "Cloudinary",
     tutorials: "Tutorials", announce: "Announce", custom: "Custom Plan", features: "Features", inbox: "Custom Apps"
   };
 
