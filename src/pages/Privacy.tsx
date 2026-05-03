@@ -2,98 +2,100 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 const Privacy: React.FC = () => (
-  <div className="min-h-screen bg-[#0f172a] text-white px-4 py-16">
+  <div className="min-h-screen bg-[#0f172a] text-white px-4 py-10 md:py-16">
     <div className="max-w-4xl mx-auto">
-      <Link to="/dashboard" className="text-white/50 hover:text-white text-sm mb-8 inline-block">
-        ← Back Dashboard
+      <Link to="/dashboard" className="text-white/50 hover:text-white text-sm mb-6 inline-block transition-colors">
+        ← Back to Dashboard
       </Link>
       
-      <h1 className="text-4xl font-extrabold mb-2">Privacy Policy</h1>
-      <p className="text-white/50 mb-12 italic">Last updated: {new Date().toLocaleDateString()}</p>
+      <h1 className="text-3xl md:text-5xl font-extrabold mb-2 bg-gradient-to-r from-white to-white/50 bg-clip-text text-transparent">
+        Privacy Policy
+      </h1>
+      <p className="text-white/40 mb-10 text-sm italic border-l-2 border-green-500 pl-3">
+        Last updated: {new Date().toLocaleDateString()}
+      </p>
 
-      <div className="space-y-10 text-white/80 text-base leading-loose text-justify">
+      <div className="space-y-12 text-white/80 text-base leading-relaxed text-left">
         
-        {/* Section 1: Introduction */}
+        {/* Section 1: Intro */}
         <section>
-          <h2 className="text-2xl font-bold text-white mb-4">1. Introduction and Scope</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">1. Introduction</h2>
           <p>
-            Welcome to SecretGPV ("we," "our," or "us"). This Privacy Policy is the primary legal document governing the privacy protocols of our platform located at https://secretgpv.vercel.app. We take your privacy with the utmost seriousness and have engineered our infrastructure to prioritize data minimization. This document outlines how we collect, process, store, and protect your personal information in strict accordance with global data protection standards, including the General Data Protection Regulation (GDPR), the California Consumer Privacy Act (CCPA), and other international privacy frameworks. By accessing SecretGPV, you signify your explicit consent to the practices described herein.
+            Welcome to **SecretGPV**. We prioritize your data privacy through "Privacy by Design." This policy explains how we handle your info on our secure vault platform. By using SecretGPV, you agree to these terms.
           </p>
         </section>
 
         {/* Section 2: Data Collection */}
         <section>
-          <h2 className="text-2xl font-bold text-white mb-4">2. Detailed Information Collection</h2>
-          <p className="mb-4">
-            SecretGPV operates on a principle of "Privacy by Design." We only collect data that is mechanically necessary to facilitate the "Secure Vault" experience.
-          </p>
-          <ul className="list-disc pl-6 space-y-3">
-            <li><strong>Identity Data:</strong> When you authenticate via Google OAuth, we receive your unique Google ID, email address, display name, and public profile picture URL. This data is used exclusively for account creation and session management.</li>
-            <li><strong>Technical Security Data (Fingerprinting):</strong> To protect our ecosystem from automated abuse and "credit farming," we collect device-specific metadata, including browser versions, operating system details, and IP addresses. This helps us ensure that free trial credits are utilized fairly.</li>
-            <li><strong>Transactional Data:</strong> While we do not process payments directly, we receive webhook notifications from our payment partner, Paddle, which include transaction status, order IDs, and subscription tiers.</li>
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">2. Data We Collect</h2>
+          <ul className="list-none space-y-3">
+            <li className="flex gap-2">
+              <span className="text-green-500 font-bold">●</span>
+              <span><strong>Identity:</strong> Google OAuth details (Email, Name, Profile Picture) for account management.</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="text-green-500 font-bold">●</span>
+              <span><strong>Technical:</strong> Browser type and IP address to prevent "credit farming" and ensure fair use.</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="text-green-500 font-bold">●</span>
+              <span><strong>Transactions:</strong> Payment proof (Screenshots/IDs) for manual verification.</span>
+            </li>
           </ul>
         </section>
 
-        {/* Section 3: Merchant of Record (Paddle) */}
-        <section className="p-6 bg-white/5 rounded-lg border border-white/10">
-          <h2 className="text-2xl font-bold text-white mb-4 text-green-400">3. Merchant of Record & Payment Security</h2>
-          <p>
-            Our order process is conducted by our online reseller and Merchant of Record, <strong>Paddle.com</strong>. Paddle is responsible for all financial compliance, tax collection (VAT/GST), and payment security. When purchasing credits on SecretGPV, you are entering into a transaction with Paddle. SecretGPV <strong>never</strong> stores, sees, or has access to your full credit card numbers, CVV codes, or bank login credentials. Paddle provides us with a secure token to verify your purchase and grant you platform credits. For more information, please review Paddle’s Privacy Policy.
+        {/* Section 3: New Payment Section (Replaced Paddle) */}
+        <section className="p-5 md:p-6 bg-white/5 rounded-2xl border border-white/10 shadow-xl">
+          <h2 className="text-xl md:text-2xl font-bold text-green-400 mb-4">3. Payments & Transaction Security</h2>
+          <p className="mb-4">
+            We do not use automated third-party billing. All payments are processed through secure manual channels:
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="p-3 bg-white/5 rounded-xl border border-white/5">
+              <p className="font-bold text-white mb-1">Easypaisa</p>
+              <p className="text-xs text-white/50 font-medium uppercase tracking-wider">For Pakistani Users</p>
+            </div>
+            <div className="p-3 bg-white/5 rounded-xl border border-white/5">
+              <p className="font-bold text-white mb-1">Crypto (USDT TRC20)</p>
+              <p className="text-xs text-white/50 font-medium uppercase tracking-wider">International / Secure</p>
+            </div>
+            <div className="p-3 bg-white/5 rounded-xl border border-white/5">
+              <p className="font-bold text-white mb-1">Bank Transfer</p>
+              <p className="text-xs text-white/50 font-medium uppercase tracking-wider">Direct & Reliable</p>
+            </div>
+          </div>
+          <p className="mt-4 text-sm text-white/60">
+            <strong>Note:</strong> We never see your private keys or bank passwords. We only receive the payment confirmation data (Transaction ID/Screenshot) provided by you to grant credits.
           </p>
         </section>
 
-        {/* Section 4: Data Storage Infrastructure */}
+        {/* Section 4: Storage */}
         <section>
-          <h2 className="text-2xl font-bold text-white mb-4">4. Infrastructure and Storage Architecture</h2>
-          <p>
-            The security of your "Vault" is maintained through a multi-layered cloud architecture:
-          </p>
-          <div className="grid md:grid-cols-3 gap-4 mt-4">
-            <div className="p-4 bg-white/5 rounded">
-              <h3 className="font-bold text-white mb-2 underline">Cloudflare R2</h3>
-              <p className="text-sm text-white/60 text-left">All media files are stored on Cloudflare's S3-compatible R2 storage, which features AES-256 at-rest encryption.</p>
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">4. Secure Storage</h2>
+          <div className="grid grid-cols-1 gap-4 mt-4 text-sm">
+            <div className="p-4 bg-white/5 rounded-xl border border-white/10">
+              <p><strong>Cloudflare R2:</strong> Files are stored with AES-256 encryption.</p>
             </div>
-            <div className="p-4 bg-white/5 rounded">
-              <h3 className="font-bold text-white mb-2 underline">Firebase Firestore</h3>
-              <p className="text-sm text-white/60 text-left">Metadata, including PIN hashes and expiry timestamps, is managed via Google Firebase with strict server-side security rules.</p>
-            </div>
-            <div className="p-4 bg-white/5 rounded">
-              <h3 className="font-bold text-white mb-2 underline">Vercel Edge</h3>
-              <p className="text-sm text-white/60 text-left">Our frontend is hosted on Vercel's global edge network, providing low-latency and secure HTTPS-only access.</p>
+            <div className="p-4 bg-white/5 rounded-xl border border-white/10">
+              <p><strong>Firebase:</strong> Metadata is protected by strict server-side rules.</p>
             </div>
           </div>
         </section>
 
-        {/* Section 5: Ephemeral Data and Deletion */}
+        {/* Section 5: Deletion */}
         <section>
-          <h2 className="text-2xl font-bold text-white mb-4">5. Ephemeral Data & The "Right to be Forgotten"</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">5. Your Right to be Forgotten</h2>
           <p>
-            SecretGPV is unique because it is designed for data to disappear. Once a vault reaches its "View Limit" or "Expiry Date," our system triggers an automated purge. This purge removes the media from Cloudflare and the entry from Firestore. Furthermore, under GDPR Article 17, you have the right to request manual deletion of your entire account. Upon receiving a request at <strong>secretgpv@gmail.com</strong>, we will permanently erase all your data from our active databases and backup logs within 7 business days.
+            SecretGPV is ephemeral. Once a vault expires or reaches its limit, media is **permanently purged** from our servers. For full account deletion, email us at <span className="text-green-400">secretgpv@gmail.com</span>.
           </p>
         </section>
 
-        {/* Section 6: Cookies and Analytics */}
-        <section>
-          <h2 className="text-2xl font-bold text-white mb-4">6. Cookies and Tracking Protocol</h2>
-          <p>
-            We use "Strictly Necessary" cookies to maintain user sessions. Without these cookies, the vault functionality would be inaccessible as the system would not recognize your authorization. We do not use third-party tracking cookies for targeted advertising. Any analytics data we collect is anonymized and used solely to optimize the performance of the React application and Cloudflare workers.
-          </p>
-        </section>
-
-        {/* Section 7: Legal Compliance */}
-        <section>
-          <h2 className="text-2xl font-bold text-white mb-4">7. International Data Transfers</h2>
-          <p>
-            SecretGPV is a global platform. By using the service, you understand that your data will be processed on servers located in the United States and the European Union, managed by our service providers (Google, Vercel, Cloudflare). We ensure that all our sub-processors comply with the Data Privacy Framework and maintain Standard Contractual Clauses (SCCs) to protect your data across borders.
-          </p>
-        </section>
-
-        {/* Section 8: Contact */}
-        <section className="pt-8 border-t border-white/10">
-          <h2 className="text-2xl font-bold text-white mb-4">8. Contact Information</h2>
-          <p className="mb-2">For any inquiries regarding this detailed Privacy Policy or to exercise your data rights, please contact our administration:</p>
-          <p className="text-green-400 font-mono">Email: secretgpv@gmail.com</p>
-          <p className="text-white/60 mt-4">Based in Multan, Punjab, Pakistan.</p>
+        {/* Section 6: Contact */}
+        <section className="pt-8 border-t border-white/10 text-center md:text-left">
+          <h2 className="text-xl md:text-2xl font-bold text-white mb-3">6. Support</h2>
+          <p className="text-white/60 mb-2">Have questions? Reach out to us:</p>
+          <p className="text-green-400 font-mono text-lg">secretgpv@gmail.com</p>
+          <p className="text-xs text-white/40 mt-6 font-medium">Multan, Punjab, Pakistan.</p>
         </section>
 
       </div>
@@ -102,4 +104,4 @@ const Privacy: React.FC = () => (
 );
 
 export default Privacy;
-          
+
