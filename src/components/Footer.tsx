@@ -91,7 +91,7 @@ const Footer: React.FC = () => {
             </div>
             <div className="mt-6 p-3 rounded-lg bg-white/5 border border-white/10">
               <p className="text-[10px] text-white/40 leading-relaxed">
-                <strong className="text-white/60">Merchant of Record:</strong> Our order process is conducted by Crypto,Bank & Easypasa 
+                <strong className="text-white/60">Merchant of Record:</strong> Our order process is conducted by Banks & Easypasa 
               </p>
             </div>
           </div>
