@@ -51,13 +51,35 @@ const fmtDateTime = (ts: any) => {
 const Admin: React.FC = () => {
   const { userData } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"stats" | "orders" | "users" | "announce" | "custom" | "features" | "inbox" | "payment" | "cloudinary" | "tutorials">("stats");
+  const [tab, setTab] = useState<"stats" | "orders" | "crypto_orders" | "crypto_edit" | "bank_orders" | "bank_edit" | "users" | "announce" | "custom" | "features" | "inbox" | "payment" | "cloudinary" | "tutorials">("stats");
   const [users, setUsers] = useState<UserEntry[]>([]);
   const [vaults, setVaults] = useState<VaultEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState<CustomApp[]>([]);
   const [planOrders, setPlanOrders] = useState<PlanOrder[]>([]);
+  const [cryptoOrders, setCryptoOrders] = useState<CryptoOrder[]>([]);
+  const [bankOrders, setBankOrders] = useState<BankOrder[]>([]);
   const [tutorials, setTutorials] = useState<Tutorial[]>([]);
+
+  // Filters
+  const [orderFilter, setOrderFilter] = useState<FilterRange>("all");
+  const [orderFromDate, setOrderFromDate] = useState("");
+  const [orderToDate, setOrderToDate] = useState("");
+
+  // Crypto edit
+  const [coinName, setCoinName] = useState("USDT (TRC20)");
+  const [walletAddress, setWalletAddress] = useState("");
+  const [networkType, setNetworkType] = useState("TRC20");
+  const [qrUrl, setQrUrl] = useState("");
+  const [cryptoSaving, setCryptoSaving] = useState(false);
+  const [qrUploading, setQrUploading] = useState(false);
+
+  // Bank edit
+  const [bankEnabled, setBankEnabled] = useState(true);
+  const [bankHolder, setBankHolder] = useState("");
+  const [bankIban, setBankIban] = useState("");
+  const [bankSwift, setBankSwift] = useState("");
+  const [bankSaving, setBankSaving] = useState(false);
   const [lightbox, setLightbox] = useState<string>("");
 
   // Announcement
