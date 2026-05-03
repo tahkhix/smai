@@ -32,7 +32,7 @@ const BuyPlan: React.FC = () => {
   const planInfo = PLAN_INFO[planKey] || PLAN_INFO.Pro;
   const price = calcPkr(planKey);
 
-  const [region, setRegion] = useState<"none" | "pk" | "intl">("none");
+  const [region, setRegion] = useState<"none" | "pk" | "crypto" | "bank">("none");
   const [receiverName, setReceiverName] = useState("Loading...");
   const [receiverNumber, setReceiverNumber] = useState("Loading...");
 
