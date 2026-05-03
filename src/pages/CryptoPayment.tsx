@@ -68,6 +68,7 @@ const CryptoPayment: React.FC = () => {
       const screenshotUrl = await uploadToCloudinary(file);
       setUploading(false);
 
+      // CRITICAL FIX: Changed 'txid' to 'txHash' to match Firestore Rules
       await addDoc(collection(db, "crypto_orders"), {
         uid: userData.numericUid || "",
         firebaseUid: userData.uid,
@@ -79,25 +80,34 @@ const CryptoPayment: React.FC = () => {
         coin: coinName,
         network,
         walletAddress: wallet,
-        txid: txid.trim(),
+        txHash: txid.trim(), // Match with request.resource.data.txHash
         screenshotUrl,
-        status: "pending",
-        createdAt: serverTimestamp(),
+        status: "pending",   // Match with request.resource.data.status
+        createdAt: serverTimestamp(), // Match with request.resource.data.createdAt
       });
 
       setSuccess(true);
+      
+      // Admin notification message logic
       setTimeout(async () => {
         try {
           await addDoc(collection(db, "admin_messages"), {
             user_uid: userData.numericUid || "",
             message: `Dear ${userData.displayName || "User"},\n\nYour crypto payment request has been submitted.\nWe'll verify and activate your plan within 6–24 hours.\n\n— SecretGPV Official`,
-            is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+            is_seen: false, 
+            verify_enabled: false, 
+            credits: 0, 
+            timestamp: serverTimestamp(),
           });
-        } catch {}
-      }, 5000);
+        } catch (e) {
+            console.error("Admin message failed", e);
+        }
+      }, 2000);
+
       setTimeout(() => navigate("/dashboard"), 3500);
     } catch (e: any) {
-      toast.error(e.message || "Submission failed");
+      console.error("Submission Error:", e);
+      toast.error(e.message || "Insufficient permissions or network error");
     } finally {
       setSubmitting(false);
       setUploading(false);
@@ -123,7 +133,7 @@ const CryptoPayment: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0f1c] text-white px-4 py-6 relative overflow-hidden">
-      {/* Floating crypto blobs */}
+      {/* Background blobs */}
       <div className="pointer-events-none absolute -top-40 -left-40 w-[500px] h-[500px] rounded-full bg-emerald-500/10 blur-[140px]" />
       <div className="pointer-events-none absolute -bottom-40 -right-40 w-[500px] h-[500px] rounded-full bg-cyan-500/10 blur-[140px]" />
 
@@ -138,19 +148,19 @@ const CryptoPayment: React.FC = () => {
           <p className="text-white/50 text-sm">{planKey} Plan • <span className="text-emerald-400 font-bold">${usd} USD</span></p>
         </div>
 
-        {/* Strict warning */}
+        {/* Warning */}
         <div className="mt-5 p-4 rounded-2xl bg-red-500/10 border border-red-500/30">
           <div className="flex items-start gap-2">
             <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
             <div className="text-xs space-y-1 text-red-200/90">
               <p className="font-bold">⚠️ Send payment ONLY to this address</p>
-              <p>Only <span className="font-bold">USDT (TRC20)</span> is supported.</p>
+              <p>Only <span className="font-bold">{network}</span> is supported.</p>
               <p>Wrong network may cause permanent loss.</p>
             </div>
           </div>
         </div>
 
-        {/* QR */}
+        {/* QR Section */}
         <div className="mt-5 p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl text-center">
           {qrUrl ? (
             <img src={qrUrl} alt="Wallet QR" className="w-56 h-56 mx-auto rounded-2xl bg-white p-3 shadow-[0_0_60px_rgba(16,185,129,0.25)]" />
@@ -162,7 +172,7 @@ const CryptoPayment: React.FC = () => {
           <p className="text-[11px] text-white/40 mt-3">Scan to pay • {network} Network</p>
         </div>
 
-        {/* Address with copy */}
+        {/* Address */}
         <div className="mt-4 p-4 rounded-2xl bg-black/40 border border-white/10">
           <p className="text-[10px] uppercase tracking-wide text-white/40 mb-2">Wallet Address</p>
           <div className="flex items-center gap-2">
@@ -173,18 +183,17 @@ const CryptoPayment: React.FC = () => {
           </div>
         </div>
 
-        {/* TXID */}
+        {/* Input Fields */}
         <div className="mt-4">
           <label className="text-sm font-medium mb-1.5 block">Transaction ID (TXID)</label>
           <input
             value={txid}
             onChange={(e) => setTxid(e.target.value)}
             placeholder="Paste your blockchain transaction hash"
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none focus:border-emerald-500/50"
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none focus:border-emerald-500/50 transition-all"
           />
         </div>
 
-        {/* Screenshot */}
         <div className="mt-4">
           <label className="text-sm font-medium mb-1.5 block">Payment Screenshot</label>
           <div
@@ -209,22 +218,16 @@ const CryptoPayment: React.FC = () => {
           </div>
         </div>
 
-        {/* Fraud warning */}
-        <div className="mt-4 p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-xs text-yellow-200/90 space-y-1">
-          <p>🚫 Fake screenshots → permanent account block.</p>
-          <p>📸 No blur, no edits, no emojis allowed.</p>
-        </div>
-
         <button
           onClick={handleSubmit}
           disabled={submitting}
-          className="w-full mt-5 py-3.5 rounded-2xl font-bold text-white transition hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_10px_40px_rgba(16,185,129,0.35)]"
+          className="w-full mt-5 py-3.5 rounded-2xl font-bold text-white transition hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_10px_40px_rgba(16,185,129,0.35)]"
           style={{ background: "linear-gradient(135deg, #10b981, #059669)" }}
         >
           {submitting ? (<><Loader2 className="w-4 h-4 animate-spin" /> {uploading ? "Uploading..." : "Submitting..."}</>) : "Submit Payment Request"}
         </button>
 
-        {/* Trust */}
+        {/* Feature Icons */}
         <div className="grid grid-cols-4 gap-2 mt-5 text-[10px] text-white/50">
           {[
             { i: <ShieldCheck className="w-4 h-4 text-emerald-400" />, t: "Secure" },
@@ -243,3 +246,4 @@ const CryptoPayment: React.FC = () => {
 };
 
 export default CryptoPayment;
+    
