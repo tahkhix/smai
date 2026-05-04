@@ -19,7 +19,7 @@ const Landing: React.FC = () => {
           playsInline
           className="w-full h-full object-cover opacity-60" // Opacity se video subtle rahay gi
         >
-          <source src={VIDEO_PATH} type="bg-video.mp4" />
+          <source src={VIDEO_PATH} type="video/mp4" />
         </video>
         {/* Dark Gradient Overlay: Is se text saaf nazar aaye ga aur corners premium lagein ge */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/80 via-transparent to-[#0f172a]"></div>
