@@ -4,7 +4,7 @@ import { Shield, Lock, Eye, Zap, QrCode, Gift, HelpCircle } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import Footer from "@/components/Footer";
 // Agar aapne video public folder mein rakhi hai to path check kar lein
-const VIDEO_PATH = "/Neural_network_forming_geometric.mp4"; 
+const VIDEO_PATH = "/bg-video.mp4"; 
 
 const Landing: React.FC = () => {
   return (
