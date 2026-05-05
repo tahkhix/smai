@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { verifyVault } from "@/lib/worker";
+import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Lock, X, ChevronLeft, ChevronRight, Download, CheckSquare, Square } from "lucide-react";
+import { Lock, X, ChevronLeft, ChevronRight, Download, CheckSquare, Square, Home, LayoutDashboard } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 
 interface VaultData {
