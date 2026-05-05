@@ -64,7 +64,7 @@ const Landing: React.FC = () => {
         </section>
 
         {/* What is SecretGPV */}
-        <ScrollReveal as-child>
+        <ScrollReveal>
           <section className="py-16 px-6 max-w-4xl mx-auto backdrop-blur-sm bg-white/5 rounded-3xl border border-white/10 my-10">
             <h2 className="text-3xl font-bold text-center mb-6">What is <span className="text-green-500">SecretGPV</span>?</h2>
             <p className="text-white/70 text-center leading-relaxed max-w-3xl mx-auto">
