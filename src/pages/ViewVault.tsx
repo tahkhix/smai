@@ -370,6 +370,9 @@ const ViewVault: React.FC = () => {
           Unlock Vault
         </button>
       </div>
+      <div className="absolute bottom-6 left-0 right-0">
+        <NavButtons />
+      </div>
     </div>
   );
 };
