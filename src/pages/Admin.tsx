@@ -428,36 +428,94 @@ const Admin: React.FC = () => {
         </div>
 
         {tab === "stats" && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            {[
-              { icon: <Users className="w-5 h-5 text-green-500" />, label: "Total Users", value: totalUsers },
-              { icon: <Shield className="w-5 h-5 text-blue-400" />, label: "Free Users", value: freeUsers },
-              { icon: <BarChart3 className="w-5 h-5 text-purple-400" />, label: "Paid Users", value: paidUsers },
-              { icon: <Shield className="w-5 h-5 text-yellow-400" />, label: "Total Vaults", value: totalVaults },
-              { icon: <Clock className="w-5 h-5 text-cyan-400" />, label: "New (24h)", value: last24h },
-              { icon: <ShoppingBag className="w-5 h-5 text-orange-400" />, label: "Pending Orders", value: pendingOrders },
-            ].map((s, i) => (
-              <div key={i} className="p-4 rounded-2xl bg-white/5 border border-white/10">
-                <div className="flex items-center gap-2 mb-2">{s.icon}<span className="text-xs text-white/50">{s.label}</span></div>
-                <p className="text-2xl font-bold">{s.value}</p>
-              </div>
-            ))}
+          <div className="space-y-6">
+            {/* VIP Payment cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { id: "orders", label: "Easypaisa Payments", value: planOrders.length, pending: pendingOrders, icon: <Wallet className="w-5 h-5" />, grad: "from-emerald-500/30 via-emerald-500/10 to-transparent", ring: "ring-emerald-400/30" },
+                { id: "crypto_orders", label: "Crypto Payments", value: cryptoOrders.length, pending: pendingCrypto, icon: <Bitcoin className="w-5 h-5" />, grad: "from-amber-500/30 via-amber-500/10 to-transparent", ring: "ring-amber-400/30" },
+                { id: "bank_orders", label: "Bank Payments", value: bankOrders.length, pending: pendingBank, icon: <Building2 className="w-5 h-5" />, grad: "from-sky-500/30 via-sky-500/10 to-transparent", ring: "ring-sky-400/30" },
+                { id: "inbox", label: "Custom Plan Apps", value: applications.length, pending: applications.length, icon: <Sparkles className="w-5 h-5" />, grad: "from-fuchsia-500/30 via-fuchsia-500/10 to-transparent", ring: "ring-fuchsia-400/30" },
+              ].map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setTab(c.id as any)}
+                  className={`group relative overflow-hidden rounded-3xl p-5 text-left border border-white/10 bg-gradient-to-br ${c.grad} backdrop-blur-xl shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)] hover:-translate-y-1 hover:ring-2 ${c.ring} transition-all`}
+                >
+                  <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-3xl opacity-50 group-hover:opacity-80 transition" />
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-white">{c.icon}</div>
+                    {c.pending > 0 && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-400/30 font-semibold">{c.pending} pending</span>
+                    )}
+                  </div>
+                  <p className="text-xs uppercase tracking-wider text-white/60 mb-1">{c.label}</p>
+                  <p className="text-3xl font-extrabold text-white"><AnimatedCounter value={c.value} /></p>
+                  <p className="mt-2 text-[11px] text-white/50">Click to manage →</p>
+                </button>
+              ))}
+            </div>
+
+            {/* Secondary stats */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {[
+                { icon: <Users className="w-5 h-5 text-green-500" />, label: "Total Users", value: totalUsers },
+                { icon: <Shield className="w-5 h-5 text-blue-400" />, label: "Free Users", value: freeUsers },
+                { icon: <BarChart3 className="w-5 h-5 text-purple-400" />, label: "Paid Users", value: paidUsers },
+                { icon: <Shield className="w-5 h-5 text-yellow-400" />, label: "Total Vaults", value: totalVaults },
+                { icon: <Clock className="w-5 h-5 text-cyan-400" />, label: "New (24h)", value: last24h },
+              ].map((s, i) => (
+                <div key={i} className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
+                  <div className="flex items-center gap-2 mb-2">{s.icon}<span className="text-xs text-white/50">{s.label}</span></div>
+                  <p className="text-2xl font-bold"><AnimatedCounter value={s.value} /></p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {tab === "orders" && (
+        {tab === "orders" && (() => {
+          const filteredByDate = filterByRange(planOrders, orderFilter, orderFromDate, orderToDate);
+          const filtered = filteredByDate.filter((o) =>
+            (orderStatusFilter === "all" || o.status === orderStatusFilter) &&
+            (!orderUidFilter.trim() || o.uid?.includes(orderUidFilter.trim()))
+          );
+          return (
           <div className="space-y-4">
-            <h3 className="font-semibold flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-orange-400" /> Plan Orders ({planOrders.length})</h3>
-            {planOrders.length === 0 && <p className="text-white/40 text-sm">No orders yet.</p>}
-            {planOrders.map((o) => (
+            <h3 className="font-semibold flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-orange-400" /> EasyPaisa Orders ({filtered.length})</h3>
+
+            <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap items-center gap-2">
+              <Filter className="w-4 h-4 text-white/40" />
+              {(["all", "today", "yesterday", "7days", "custom"] as FilterRange[]).map((r) => (
+                <button key={r} onClick={() => setOrderFilter(r)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${orderFilter === r ? "bg-green-500 text-white" : "bg-white/5 text-white/60 hover:bg-white/10"}`}>
+                  {r === "all" ? "All" : r === "today" ? "Today" : r === "yesterday" ? "Yesterday" : r === "7days" ? "Last 7 days" : "Custom"}
+                </button>
+              ))}
+              {orderFilter === "custom" && (
+                <div className="flex items-center gap-2 ml-2">
+                  <input type="date" value={orderFromDate} onChange={(e) => setOrderFromDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                  <span className="text-white/40 text-xs">to</span>
+                  <input type="date" value={orderToDate} onChange={(e) => setOrderToDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                </div>
+              )}
+              <span className="mx-2 h-5 w-px bg-white/10" />
+              {(["all", "pending", "approved", "rejected"] as const).map((s) => (
+                <button key={s} onClick={() => setOrderStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition capitalize ${orderStatusFilter === s ? "bg-blue-500 text-white" : "bg-white/5 text-white/60 hover:bg-white/10"}`}>{s}</button>
+              ))}
+              <input
+                value={orderUidFilter}
+                onChange={(e) => setOrderUidFilter(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                placeholder="Filter by UID"
+                inputMode="numeric"
+                className="ml-auto bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs font-mono outline-none w-36"
+              />
+            </div>
+
+            {filtered.length === 0 && <p className="text-white/40 text-sm">No orders for this filter.</p>}
+            {filtered.map((o) => (
               <div key={o.id} className="p-4 rounded-2xl bg-white/5 border border-white/10">
                 <div className="flex flex-col md:flex-row gap-4">
-                  <img
-                    src={o.screenshotUrl}
-                    alt="Receipt"
-                    onClick={() => setLightbox(o.screenshotUrl)}
-                    className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0"
-                  />
+                  <img src={o.screenshotUrl} alt="Receipt" onClick={() => setLightbox(o.screenshotUrl)} className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${o.status === "pending" ? "bg-yellow-500/20 text-yellow-400" : o.status === "approved" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>{o.status}</span>
@@ -483,7 +541,8 @@ const Admin: React.FC = () => {
               </div>
             ))}
           </div>
-        )}
+          );
+        })()}
 
         {(tab === "crypto_orders" || tab === "bank_orders") && (() => {
           const isCrypto = tab === "crypto_orders";
