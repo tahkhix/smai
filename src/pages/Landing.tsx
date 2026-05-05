@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Shield, Lock, Eye, Zap, QrCode, Gift, HelpCircle } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import Footer from "@/components/Footer";
+import ScrollReveal from "@/components/ScrollReveal";
 
 // Aapne video ka size kam kiya hai, to path sahi rakhein
 const VIDEO_PATH = "/bg-video.mp4"; 
@@ -63,14 +64,16 @@ const Landing: React.FC = () => {
         </section>
 
         {/* What is SecretGPV */}
-        <section className="py-16 px-6 max-w-4xl mx-auto backdrop-blur-sm bg-white/5 rounded-3xl border border-white/10 my-10">
-          <h2 className="text-3xl font-bold text-center mb-6">What is <span className="text-green-500">SecretGPV</span>?</h2>
-          <p className="text-white/70 text-center leading-relaxed max-w-3xl mx-auto">
-            SecretGPV is a secure private photo sharing platform that allows users to create encrypted photo vaults.
-            Users can share photos using QR codes and PIN protection. Each vault supports expiry timers and
-            self-destruct view limits, ensuring maximum privacy and control over your shared content.
-          </p>
-        </section>
+        <ScrollReveal>
+          <section className="py-16 px-6 max-w-4xl mx-auto backdrop-blur-sm bg-white/5 rounded-3xl border border-white/10 my-10">
+            <h2 className="text-3xl font-bold text-center mb-6">What is <span className="text-green-500">SecretGPV</span>?</h2>
+            <p className="text-white/70 text-center leading-relaxed max-w-3xl mx-auto">
+              SecretGPV is a secure private photo sharing platform that allows users to create encrypted photo vaults.
+              Users can share photos using QR codes and PIN protection. Each vault supports expiry timers and
+              self-destruct view limits, ensuring maximum privacy and control over your shared content.
+            </p>
+          </section>
+        </ScrollReveal>
 
         {/* Features */}
         <section id="features" className="py-20 px-6 max-w-6xl mx-auto">
@@ -84,11 +87,13 @@ const Landing: React.FC = () => {
               { icon: <Zap className="w-8 h-8 text-green-500" />, title: "Lightning Fast", desc: "Built on Cloudflare's edge network for sub-100ms response times." },
               { icon: <Gift className="w-8 h-8 text-green-500" />, title: "Referral Rewards", desc: "Invite friends and earn credits. Share the privacy revolution." },
             ].map((f, i) => (
-              <div key={i} className="p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md hover:bg-white/10 hover:border-green-500/40 transition-all duration-300">
-                <div className="mb-4">{f.icon}</div>
-                <h3 className="text-xl font-semibold mb-2">{f.title}</h3>
-                <p className="text-white/60 text-sm">{f.desc}</p>
-              </div>
+              <ScrollReveal key={i} delay={i * 0.1}>
+                <div className="p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md hover:bg-white/10 hover:border-green-500/40 transition-all duration-300 h-full">
+                  <div className="mb-4">{f.icon}</div>
+                  <h3 className="text-xl font-semibold mb-2">{f.title}</h3>
+                  <p className="text-white/60 text-sm">{f.desc}</p>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
         </section>
@@ -104,10 +109,12 @@ const Landing: React.FC = () => {
               { q: "Is SecretGPV secure?", a: "Yes. It uses PIN protection, expiry timers, self-destruct features, and zero-knowledge architecture. Photos are stored on encrypted Cloudflare R2 infrastructure." },
               { q: "Do you offer refunds?", a: "Yes, we offer refunds for technical issues. Please check our Refund Policy for more details." },
             ].map((faq, i) => (
-              <div key={i} className="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm hover:bg-white/10 transition">
-                <h3 className="font-semibold text-sm flex items-center gap-2"><HelpCircle className="w-4 h-4 text-green-500" /> {faq.q}</h3>
-                <p className="text-white/50 text-sm mt-2">{faq.a}</p>
-              </div>
+              <ScrollReveal key={i} delay={i * 0.1}>
+                <div className="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm hover:bg-white/10 transition">
+                  <h3 className="font-semibold text-sm flex items-center gap-2"><HelpCircle className="w-4 h-4 text-green-500" /> {faq.q}</h3>
+                  <p className="text-white/50 text-sm mt-2">{faq.a}</p>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
         </section>
