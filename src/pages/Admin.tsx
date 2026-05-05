@@ -311,8 +311,35 @@ const Admin: React.FC = () => {
     } catch (e: any) { toast.error(e.message || "Failed"); }
   };
 
-  const saveCryptoSettings = async () => {
-    if (!walletAddress.trim()) return toast.error("Wallet address required");
+  const findUserByUid = () => {
+    const q = searchUid.trim();
+    if (!q) return toast.error("Enter UID");
+    const u = users.find((x) => x.numericUid === q || x.uid === q || x.email?.toLowerCase() === q.toLowerCase());
+    if (!u) { setSearchedUser(null); return toast.error("User not found"); }
+    setSearchedUser(u);
+  };
+
+  const activateCustomPlan = async () => {
+    if (!searchedUser) return;
+    const credits = Number(customCredits);
+    if (!credits || credits < 1) return toast.error("Enter valid credit amount");
+    setActivatingCustom(true);
+    try {
+      const expiry = new Date(Date.now() + 30 * 86400000);
+      await updateDoc(doc(db, "users", searchedUser.uid), {
+        planName: "Custom", planStatus: "active", credits, planStart: serverTimestamp(), planExpiry: expiry,
+      });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: searchedUser.numericUid,
+        message: `⭐ Custom Plan activated!\n\nYou received ${credits} credits, valid for 30 days.\n\n— SecretGPV`,
+        is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+      });
+      toast.success("Custom plan activated");
+      setCustomCredits("");
+    } catch (e: any) { toast.error(e.message || "Failed"); }
+    setActivatingCustom(false);
+  };
+
     setCryptoSaving(true);
     try {
       await setDoc(doc(db, "settings", "crypto"), {
