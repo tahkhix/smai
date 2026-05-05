@@ -286,6 +286,10 @@ const ViewVault: React.FC = () => {
           </div>
 
           {vaultData.images.length === 0 && <p className="text-center text-white/50 mt-8">No photos found.</p>}
+
+          <div className="mt-10 pt-6 border-t border-white/5">
+            <NavButtons />
+          </div>
         </div>
 
         {viewerOpen && (
