@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { collection, doc, updateDoc, setDoc, serverTimestamp, onSnapshot, getDoc, addDoc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { clearCloudNameCache } from "@/lib/cloudinary";
 import OrbitalLoader from "@/components/OrbitalLoader";
+import AnimatedCounter from "@/components/AnimatedCounter";
 import { toast } from "sonner";
-import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2, Bitcoin, Building2, Ban, UserCheck, Filter, Upload, QrCode } from "lucide-react";
+import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2, Bitcoin, Building2, Ban, UserCheck, Filter, Upload, QrCode, Star, Wallet, Sparkles, Mail, Calendar, IdCard } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 
 interface UserEntry { uid: string; email: string; displayName: string; credits: number; planName: string; inviteCode: string; isAdmin: boolean; createdAt: any; numericUid?: string; blocked?: boolean; }
