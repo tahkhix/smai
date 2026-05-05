@@ -67,6 +67,17 @@ const Admin: React.FC = () => {
   const [orderFilter, setOrderFilter] = useState<FilterRange>("all");
   const [orderFromDate, setOrderFromDate] = useState("");
   const [orderToDate, setOrderToDate] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
+  const [orderUidFilter, setOrderUidFilter] = useState("");
+
+  // Custom apps filter
+  const [appUidFilter, setAppUidFilter] = useState("");
+
+  // Users tab — UID search
+  const [searchUid, setSearchUid] = useState("");
+  const [searchedUser, setSearchedUser] = useState<UserEntry | null>(null);
+  const [customCredits, setCustomCredits] = useState("");
+  const [activatingCustom, setActivatingCustom] = useState(false);
 
   // Crypto edit
   const [coinName, setCoinName] = useState("USDT (TRC20)");
