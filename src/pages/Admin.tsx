@@ -5,8 +5,9 @@ import { collection, doc, updateDoc, setDoc, serverTimestamp, onSnapshot, getDoc
 import { db } from "@/lib/firebase";
 import { clearCloudNameCache } from "@/lib/cloudinary";
 import OrbitalLoader from "@/components/OrbitalLoader";
+import AnimatedCounter from "@/components/AnimatedCounter";
 import { toast } from "sonner";
-import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2, Bitcoin, Building2, Ban, UserCheck, Filter, Upload, QrCode } from "lucide-react";
+import { Users, Shield, BarChart3, Clock, Megaphone, MessageSquare, Search, Send, Inbox, ShoppingBag, Settings, Cloud, Video, Check, X, Trash2, Bitcoin, Building2, Ban, UserCheck, Filter, Upload, QrCode, Star, Wallet, Sparkles, Mail, Calendar, IdCard } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 
 interface UserEntry { uid: string; email: string; displayName: string; credits: number; planName: string; inviteCode: string; isAdmin: boolean; createdAt: any; numericUid?: string; blocked?: boolean; }
@@ -66,6 +67,17 @@ const Admin: React.FC = () => {
   const [orderFilter, setOrderFilter] = useState<FilterRange>("all");
   const [orderFromDate, setOrderFromDate] = useState("");
   const [orderToDate, setOrderToDate] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
+  const [orderUidFilter, setOrderUidFilter] = useState("");
+
+  // Custom apps filter
+  const [appUidFilter, setAppUidFilter] = useState("");
+
+  // Users tab — UID search
+  const [searchUid, setSearchUid] = useState("");
+  const [searchedUser, setSearchedUser] = useState<UserEntry | null>(null);
+  const [customCredits, setCustomCredits] = useState("");
+  const [activatingCustom, setActivatingCustom] = useState(false);
 
   // Crypto edit
   const [coinName, setCoinName] = useState("USDT (TRC20)");
@@ -299,6 +311,35 @@ const Admin: React.FC = () => {
     } catch (e: any) { toast.error(e.message || "Failed"); }
   };
 
+  const findUserByUid = () => {
+    const q = searchUid.trim();
+    if (!q) return toast.error("Enter UID");
+    const u = users.find((x) => x.numericUid === q || x.uid === q || x.email?.toLowerCase() === q.toLowerCase());
+    if (!u) { setSearchedUser(null); return toast.error("User not found"); }
+    setSearchedUser(u);
+  };
+
+  const activateCustomPlan = async () => {
+    if (!searchedUser) return;
+    const credits = Number(customCredits);
+    if (!credits || credits < 1) return toast.error("Enter valid credit amount");
+    setActivatingCustom(true);
+    try {
+      const expiry = new Date(Date.now() + 30 * 86400000);
+      await updateDoc(doc(db, "users", searchedUser.uid), {
+        planName: "Custom", planStatus: "active", credits, planStart: serverTimestamp(), planExpiry: expiry,
+      });
+      await addDoc(collection(db, "admin_messages"), {
+        user_uid: searchedUser.numericUid,
+        message: `⭐ Custom Plan activated!\n\nYou received ${credits} credits, valid for 30 days.\n\n— SecretGPV`,
+        is_seen: false, verify_enabled: false, credits: 0, timestamp: serverTimestamp(),
+      });
+      toast.success("Custom plan activated");
+      setCustomCredits("");
+    } catch (e: any) { toast.error(e.message || "Failed"); }
+    setActivatingCustom(false);
+  };
+
   const saveCryptoSettings = async () => {
     if (!walletAddress.trim()) return toast.error("Wallet address required");
     setCryptoSaving(true);
@@ -387,36 +428,94 @@ const Admin: React.FC = () => {
         </div>
 
         {tab === "stats" && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            {[
-              { icon: <Users className="w-5 h-5 text-green-500" />, label: "Total Users", value: totalUsers },
-              { icon: <Shield className="w-5 h-5 text-blue-400" />, label: "Free Users", value: freeUsers },
-              { icon: <BarChart3 className="w-5 h-5 text-purple-400" />, label: "Paid Users", value: paidUsers },
-              { icon: <Shield className="w-5 h-5 text-yellow-400" />, label: "Total Vaults", value: totalVaults },
-              { icon: <Clock className="w-5 h-5 text-cyan-400" />, label: "New (24h)", value: last24h },
-              { icon: <ShoppingBag className="w-5 h-5 text-orange-400" />, label: "Pending Orders", value: pendingOrders },
-            ].map((s, i) => (
-              <div key={i} className="p-4 rounded-2xl bg-white/5 border border-white/10">
-                <div className="flex items-center gap-2 mb-2">{s.icon}<span className="text-xs text-white/50">{s.label}</span></div>
-                <p className="text-2xl font-bold">{s.value}</p>
-              </div>
-            ))}
+          <div className="space-y-6">
+            {/* VIP Payment cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { id: "orders", label: "Easypaisa Payments", value: planOrders.length, pending: pendingOrders, icon: <Wallet className="w-5 h-5" />, grad: "from-emerald-500/30 via-emerald-500/10 to-transparent", ring: "ring-emerald-400/30" },
+                { id: "crypto_orders", label: "Crypto Payments", value: cryptoOrders.length, pending: pendingCrypto, icon: <Bitcoin className="w-5 h-5" />, grad: "from-amber-500/30 via-amber-500/10 to-transparent", ring: "ring-amber-400/30" },
+                { id: "bank_orders", label: "Bank Payments", value: bankOrders.length, pending: pendingBank, icon: <Building2 className="w-5 h-5" />, grad: "from-sky-500/30 via-sky-500/10 to-transparent", ring: "ring-sky-400/30" },
+                { id: "inbox", label: "Custom Plan Apps", value: applications.length, pending: applications.length, icon: <Sparkles className="w-5 h-5" />, grad: "from-fuchsia-500/30 via-fuchsia-500/10 to-transparent", ring: "ring-fuchsia-400/30" },
+              ].map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setTab(c.id as any)}
+                  className={`group relative overflow-hidden rounded-3xl p-5 text-left border border-white/10 bg-gradient-to-br ${c.grad} backdrop-blur-xl shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)] hover:-translate-y-1 hover:ring-2 ${c.ring} transition-all`}
+                >
+                  <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-3xl opacity-50 group-hover:opacity-80 transition" />
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-white">{c.icon}</div>
+                    {c.pending > 0 && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-400/30 font-semibold">{c.pending} pending</span>
+                    )}
+                  </div>
+                  <p className="text-xs uppercase tracking-wider text-white/60 mb-1">{c.label}</p>
+                  <p className="text-3xl font-extrabold text-white"><AnimatedCounter value={c.value} /></p>
+                  <p className="mt-2 text-[11px] text-white/50">Click to manage →</p>
+                </button>
+              ))}
+            </div>
+
+            {/* Secondary stats */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {[
+                { icon: <Users className="w-5 h-5 text-green-500" />, label: "Total Users", value: totalUsers },
+                { icon: <Shield className="w-5 h-5 text-blue-400" />, label: "Free Users", value: freeUsers },
+                { icon: <BarChart3 className="w-5 h-5 text-purple-400" />, label: "Paid Users", value: paidUsers },
+                { icon: <Shield className="w-5 h-5 text-yellow-400" />, label: "Total Vaults", value: totalVaults },
+                { icon: <Clock className="w-5 h-5 text-cyan-400" />, label: "New (24h)", value: last24h },
+              ].map((s, i) => (
+                <div key={i} className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
+                  <div className="flex items-center gap-2 mb-2">{s.icon}<span className="text-xs text-white/50">{s.label}</span></div>
+                  <p className="text-2xl font-bold"><AnimatedCounter value={s.value} /></p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {tab === "orders" && (
+        {tab === "orders" && (() => {
+          const filteredByDate = filterByRange(planOrders, orderFilter, orderFromDate, orderToDate);
+          const filtered = filteredByDate.filter((o) =>
+            (orderStatusFilter === "all" || o.status === orderStatusFilter) &&
+            (!orderUidFilter.trim() || o.uid?.includes(orderUidFilter.trim()))
+          );
+          return (
           <div className="space-y-4">
-            <h3 className="font-semibold flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-orange-400" /> Plan Orders ({planOrders.length})</h3>
-            {planOrders.length === 0 && <p className="text-white/40 text-sm">No orders yet.</p>}
-            {planOrders.map((o) => (
+            <h3 className="font-semibold flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-orange-400" /> EasyPaisa Orders ({filtered.length})</h3>
+
+            <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap items-center gap-2">
+              <Filter className="w-4 h-4 text-white/40" />
+              {(["all", "today", "yesterday", "7days", "custom"] as FilterRange[]).map((r) => (
+                <button key={r} onClick={() => setOrderFilter(r)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${orderFilter === r ? "bg-green-500 text-white" : "bg-white/5 text-white/60 hover:bg-white/10"}`}>
+                  {r === "all" ? "All" : r === "today" ? "Today" : r === "yesterday" ? "Yesterday" : r === "7days" ? "Last 7 days" : "Custom"}
+                </button>
+              ))}
+              {orderFilter === "custom" && (
+                <div className="flex items-center gap-2 ml-2">
+                  <input type="date" value={orderFromDate} onChange={(e) => setOrderFromDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                  <span className="text-white/40 text-xs">to</span>
+                  <input type="date" value={orderToDate} onChange={(e) => setOrderToDate(e.target.value)} className="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs" />
+                </div>
+              )}
+              <span className="mx-2 h-5 w-px bg-white/10" />
+              {(["all", "pending", "approved", "rejected"] as const).map((s) => (
+                <button key={s} onClick={() => setOrderStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition capitalize ${orderStatusFilter === s ? "bg-blue-500 text-white" : "bg-white/5 text-white/60 hover:bg-white/10"}`}>{s}</button>
+              ))}
+              <input
+                value={orderUidFilter}
+                onChange={(e) => setOrderUidFilter(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                placeholder="Filter by UID"
+                inputMode="numeric"
+                className="ml-auto bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs font-mono outline-none w-36"
+              />
+            </div>
+
+            {filtered.length === 0 && <p className="text-white/40 text-sm">No orders for this filter.</p>}
+            {filtered.map((o) => (
               <div key={o.id} className="p-4 rounded-2xl bg-white/5 border border-white/10">
                 <div className="flex flex-col md:flex-row gap-4">
-                  <img
-                    src={o.screenshotUrl}
-                    alt="Receipt"
-                    onClick={() => setLightbox(o.screenshotUrl)}
-                    className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0"
-                  />
+                  <img src={o.screenshotUrl} alt="Receipt" onClick={() => setLightbox(o.screenshotUrl)} className="w-full md:w-32 h-32 object-cover rounded-xl cursor-pointer hover:opacity-80 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${o.status === "pending" ? "bg-yellow-500/20 text-yellow-400" : o.status === "approved" ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>{o.status}</span>
@@ -442,7 +541,8 @@ const Admin: React.FC = () => {
               </div>
             ))}
           </div>
-        )}
+          );
+        })()}
 
         {(tab === "crypto_orders" || tab === "bank_orders") && (() => {
           const isCrypto = tab === "crypto_orders";
@@ -660,29 +760,121 @@ const Admin: React.FC = () => {
           </div>
         )}
 
-        {tab === "users" && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-white/40 text-left border-b border-white/10">
-                  <th className="py-3 px-2">UID</th><th className="py-3 px-2">Name</th><th className="py-3 px-2">Email</th><th className="py-3 px-2">Plan</th><th className="py-3 px-2">Credits</th><th className="py-3 px-2">Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr key={u.uid} className="border-b border-white/5">
-                    <td className="py-3 px-2 font-mono text-xs text-white/40">{u.numericUid || "-"}</td>
-                    <td className="py-3 px-2 text-white/70">{u.displayName || "-"}</td>
-                    <td className="py-3 px-2 text-white/70">{u.email}</td>
-                    <td className="py-3 px-2"><span className={`text-xs px-2 py-0.5 rounded-full ${u.planName === "Free Trial" || u.planName === "No Trial" || u.planName === "Free" ? "bg-white/10 text-white/50" : u.planName === "Elite" ? "bg-yellow-500/20 text-yellow-400" : u.planName === "Custom" ? "bg-purple-500/20 text-purple-400" : "bg-green-500/20 text-green-400"}`}>{u.planName}</span></td>
-                    <td className="py-3 px-2">{u.credits}</td>
-                    <td className="py-3 px-2 text-xs text-white/40">{formatDate(u.createdAt)}</td>
+        {tab === "users" && (() => {
+          const userVaultCount = (uid: string) => vaults.filter((v) => v.ownerId === uid).length;
+          return (
+          <div className="space-y-6">
+            {/* Search by UID */}
+            <div className="p-5 rounded-3xl bg-gradient-to-br from-white/5 to-white/[0.02] border border-white/10 backdrop-blur-xl">
+              <h3 className="font-semibold mb-3 flex items-center gap-2"><Search className="w-5 h-5 text-blue-400" /> Find User by UID / Email</h3>
+              <div className="flex gap-2 flex-wrap">
+                <input
+                  value={searchUid}
+                  onChange={(e) => setSearchUid(e.target.value)}
+                  placeholder="8-digit UID or email"
+                  className="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none"
+                  onKeyDown={(e) => e.key === "Enter" && findUserByUid()}
+                />
+                <button onClick={findUserByUid} className="px-5 py-2.5 rounded-xl font-semibold text-white text-sm flex items-center gap-2" style={{ background: "linear-gradient(135deg, #3b82f6, #1d4ed8)" }}>
+                  <Search className="w-4 h-4" /> Search
+                </button>
+                {searchedUser && (
+                  <button onClick={() => { setSearchedUser(null); setSearchUid(""); setCustomCredits(""); }} className="px-3 py-2.5 rounded-xl bg-white/5 text-white/60 text-sm">Clear</button>
+                )}
+              </div>
+
+              {searchedUser && (() => {
+                const u = searchedUser;
+                const vCount = userVaultCount(u.uid);
+                const isBlocked = !!u.blocked;
+                return (
+                  <div className="mt-5 p-5 rounded-2xl bg-black/30 border border-white/10 animate-[fadeIn_.4s_ease]">
+                    <div className="flex items-start gap-4 flex-wrap">
+                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-fuchsia-500 flex items-center justify-center text-xl font-bold">
+                        {(u.displayName || u.email || "?").charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-[200px]">
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                          <h4 className="font-bold text-lg">{u.displayName || "—"}</h4>
+                          {u.isAdmin && <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-400/30">ADMIN</span>}
+                          {isBlocked
+                            ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/30 font-semibold">🚫 Blocked</span>
+                            : <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-400/30 font-semibold">● Active</span>}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm mt-3">
+                          <div className="flex items-center gap-2 text-white/70"><IdCard className="w-3.5 h-3.5 text-white/40" /> UID: <span className="font-mono">{u.numericUid || "-"}</span></div>
+                          <div className="flex items-center gap-2 text-white/70 truncate"><Mail className="w-3.5 h-3.5 text-white/40" /> {u.email}</div>
+                          <div className="flex items-center gap-2 text-white/70"><Calendar className="w-3.5 h-3.5 text-white/40" /> Joined: {formatDate(u.createdAt)}</div>
+                          <div className="flex items-center gap-2 text-white/70"><Shield className="w-3.5 h-3.5 text-white/40" /> Vaults: <span className="font-semibold">{vCount}</span></div>
+                          <div className="flex items-center gap-2 text-white/70"><Wallet className="w-3.5 h-3.5 text-white/40" /> Credits: <span className="font-semibold">{u.credits}</span></div>
+                          <div className="flex items-center gap-2 text-white/70"><Star className="w-3.5 h-3.5 text-white/40" /> Plan: <span className="font-semibold">{u.planName}</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <button
+                        onClick={() => toggleBlockUser(u.uid, isBlocked)}
+                        className={`px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition ${isBlocked ? "bg-white/10 text-white hover:bg-white/20" : "bg-red-500/20 text-red-300 hover:bg-red-500/30"}`}
+                      >
+                        {isBlocked ? <><UserCheck className="w-4 h-4" /> Unblock User</> : <><Ban className="w-4 h-4" /> Block User</>}
+                      </button>
+                    </div>
+
+                    <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-fuchsia-500/10 to-purple-700/10 border border-fuchsia-400/20">
+                      <p className="text-sm font-semibold mb-2 flex items-center gap-2"><Star className="w-4 h-4 text-fuchsia-300" /> Activate Custom Plan</p>
+                      <div className="flex gap-2 flex-wrap">
+                        <input
+                          type="number"
+                          value={customCredits}
+                          onChange={(e) => setCustomCredits(e.target.value)}
+                          placeholder="Credits (e.g. 5000)"
+                          className="flex-1 min-w-[160px] bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none"
+                        />
+                        <button
+                          onClick={activateCustomPlan}
+                          disabled={activatingCustom}
+                          className="px-5 py-2 rounded-xl font-semibold text-white text-sm flex items-center gap-2"
+                          style={{ background: "linear-gradient(135deg, #d946ef, #9333ea)" }}
+                        >
+                          <Sparkles className="w-4 h-4" /> {activatingCustom ? "Activating..." : "Activate"}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-white/40 mt-2">Adds Custom plan with the credits above for 30 days.</p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Full table */}
+            <div className="overflow-x-auto">
+              <h3 className="font-semibold mb-3 flex items-center gap-2"><Users className="w-5 h-5 text-green-400" /> All Users ({users.length})</h3>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-white/40 text-left border-b border-white/10">
+                    <th className="py-3 px-2">UID</th><th className="py-3 px-2">Name</th><th className="py-3 px-2">Email</th><th className="py-3 px-2">Plan</th><th className="py-3 px-2">Credits</th><th className="py-3 px-2">Status</th><th className="py-3 px-2">Joined</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.uid} className="border-b border-white/5 hover:bg-white/5 cursor-pointer" onClick={() => { setSearchedUser(u); setSearchUid(u.numericUid || ""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                      <td className="py-3 px-2 font-mono text-xs text-white/40">{u.numericUid || "-"}</td>
+                      <td className="py-3 px-2 text-white/70">{u.displayName || "-"}</td>
+                      <td className="py-3 px-2 text-white/70">{u.email}</td>
+                      <td className="py-3 px-2"><span className={`text-xs px-2 py-0.5 rounded-full ${u.planName === "Free Trial" || u.planName === "No Trial" || u.planName === "Free" ? "bg-white/10 text-white/50" : u.planName === "Elite" ? "bg-yellow-500/20 text-yellow-400" : u.planName === "Custom" ? "bg-purple-500/20 text-purple-400" : "bg-green-500/20 text-green-400"}`}>{u.planName}</span></td>
+                      <td className="py-3 px-2">{u.credits}</td>
+                      <td className="py-3 px-2">{u.blocked ? <span className="text-xs text-red-400">Blocked</span> : <span className="text-xs text-green-400">Active</span>}</td>
+                      <td className="py-3 px-2 text-xs text-white/40">{formatDate(u.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}`}</style>
           </div>
-        )}
+          );
+        })()}
 
         {tab === "announce" && (
           <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg">
@@ -771,12 +963,24 @@ const Admin: React.FC = () => {
           </div>
         )}
 
-        {tab === "inbox" && (
+        {tab === "inbox" && (() => {
+          const filteredApps = applications.filter((a) => !appUidFilter.trim() || a.uid?.includes(appUidFilter.trim()));
+          return (
           <div>
-            <h3 className="font-semibold mb-4 flex items-center gap-2"><Inbox className="w-5 h-5 text-blue-400" /> Custom Plan Applications</h3>
-            {applications.length === 0 && <p className="text-white/40 text-sm">No applications yet.</p>}
+            <h3 className="font-semibold mb-4 flex items-center gap-2"><Inbox className="w-5 h-5 text-blue-400" /> Custom Plan Applications ({filteredApps.length})</h3>
+            <div className="p-3 rounded-2xl bg-white/5 border border-white/10 mb-4 flex items-center gap-2">
+              <Filter className="w-4 h-4 text-white/40" />
+              <input
+                value={appUidFilter}
+                onChange={(e) => setAppUidFilter(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                placeholder="Filter by UID"
+                inputMode="numeric"
+                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs font-mono outline-none"
+              />
+            </div>
+            {filteredApps.length === 0 && <p className="text-white/40 text-sm">No applications.</p>}
             <div className="space-y-3">
-              {applications.map((app) => (
+              {filteredApps.map((app) => (
                 <div key={app.id} className="p-4 rounded-2xl bg-white/5 border border-white/10">
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div><span className="text-white/40">UID:</span> <span className="font-mono">{app.uid}</span></div>
@@ -790,7 +994,8 @@ const Admin: React.FC = () => {
               ))}
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Lightbox */}
