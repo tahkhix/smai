@@ -340,6 +340,8 @@ const Admin: React.FC = () => {
     setActivatingCustom(false);
   };
 
+  const saveCryptoSettings = async () => {
+    if (!walletAddress.trim()) return toast.error("Wallet address required");
     setCryptoSaving(true);
     try {
       await setDoc(doc(db, "settings", "crypto"), {
