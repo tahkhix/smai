@@ -336,7 +336,7 @@ const ViewVault: React.FC = () => {
 
   // PIN entry
   return (
-    <div className="min-h-screen bg-[#0f172a] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#0f172a] flex items-center justify-center px-4 relative pb-28">
       <div
         className="w-full max-w-sm p-8 rounded-3xl text-center text-white"
         style={{
