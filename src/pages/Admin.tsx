@@ -760,29 +760,121 @@ const Admin: React.FC = () => {
           </div>
         )}
 
-        {tab === "users" && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-white/40 text-left border-b border-white/10">
-                  <th className="py-3 px-2">UID</th><th className="py-3 px-2">Name</th><th className="py-3 px-2">Email</th><th className="py-3 px-2">Plan</th><th className="py-3 px-2">Credits</th><th className="py-3 px-2">Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr key={u.uid} className="border-b border-white/5">
-                    <td className="py-3 px-2 font-mono text-xs text-white/40">{u.numericUid || "-"}</td>
-                    <td className="py-3 px-2 text-white/70">{u.displayName || "-"}</td>
-                    <td className="py-3 px-2 text-white/70">{u.email}</td>
-                    <td className="py-3 px-2"><span className={`text-xs px-2 py-0.5 rounded-full ${u.planName === "Free Trial" || u.planName === "No Trial" || u.planName === "Free" ? "bg-white/10 text-white/50" : u.planName === "Elite" ? "bg-yellow-500/20 text-yellow-400" : u.planName === "Custom" ? "bg-purple-500/20 text-purple-400" : "bg-green-500/20 text-green-400"}`}>{u.planName}</span></td>
-                    <td className="py-3 px-2">{u.credits}</td>
-                    <td className="py-3 px-2 text-xs text-white/40">{formatDate(u.createdAt)}</td>
+        {tab === "users" && (() => {
+          const userVaultCount = (uid: string) => vaults.filter((v) => v.ownerId === uid).length;
+          return (
+          <div className="space-y-6">
+            {/* Search by UID */}
+            <div className="p-5 rounded-3xl bg-gradient-to-br from-white/5 to-white/[0.02] border border-white/10 backdrop-blur-xl">
+              <h3 className="font-semibold mb-3 flex items-center gap-2"><Search className="w-5 h-5 text-blue-400" /> Find User by UID / Email</h3>
+              <div className="flex gap-2 flex-wrap">
+                <input
+                  value={searchUid}
+                  onChange={(e) => setSearchUid(e.target.value)}
+                  placeholder="8-digit UID or email"
+                  className="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm font-mono outline-none"
+                  onKeyDown={(e) => e.key === "Enter" && findUserByUid()}
+                />
+                <button onClick={findUserByUid} className="px-5 py-2.5 rounded-xl font-semibold text-white text-sm flex items-center gap-2" style={{ background: "linear-gradient(135deg, #3b82f6, #1d4ed8)" }}>
+                  <Search className="w-4 h-4" /> Search
+                </button>
+                {searchedUser && (
+                  <button onClick={() => { setSearchedUser(null); setSearchUid(""); setCustomCredits(""); }} className="px-3 py-2.5 rounded-xl bg-white/5 text-white/60 text-sm">Clear</button>
+                )}
+              </div>
+
+              {searchedUser && (() => {
+                const u = searchedUser;
+                const vCount = userVaultCount(u.uid);
+                const isBlocked = !!u.blocked;
+                return (
+                  <div className="mt-5 p-5 rounded-2xl bg-black/30 border border-white/10 animate-[fadeIn_.4s_ease]">
+                    <div className="flex items-start gap-4 flex-wrap">
+                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-fuchsia-500 flex items-center justify-center text-xl font-bold">
+                        {(u.displayName || u.email || "?").charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-[200px]">
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                          <h4 className="font-bold text-lg">{u.displayName || "—"}</h4>
+                          {u.isAdmin && <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-400/30">ADMIN</span>}
+                          {isBlocked
+                            ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/30 font-semibold">🚫 Blocked</span>
+                            : <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-400/30 font-semibold">● Active</span>}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm mt-3">
+                          <div className="flex items-center gap-2 text-white/70"><IdCard className="w-3.5 h-3.5 text-white/40" /> UID: <span className="font-mono">{u.numericUid || "-"}</span></div>
+                          <div className="flex items-center gap-2 text-white/70 truncate"><Mail className="w-3.5 h-3.5 text-white/40" /> {u.email}</div>
+                          <div className="flex items-center gap-2 text-white/70"><Calendar className="w-3.5 h-3.5 text-white/40" /> Joined: {formatDate(u.createdAt)}</div>
+                          <div className="flex items-center gap-2 text-white/70"><Shield className="w-3.5 h-3.5 text-white/40" /> Vaults: <span className="font-semibold">{vCount}</span></div>
+                          <div className="flex items-center gap-2 text-white/70"><Wallet className="w-3.5 h-3.5 text-white/40" /> Credits: <span className="font-semibold">{u.credits}</span></div>
+                          <div className="flex items-center gap-2 text-white/70"><Star className="w-3.5 h-3.5 text-white/40" /> Plan: <span className="font-semibold">{u.planName}</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <button
+                        onClick={() => toggleBlockUser(u.uid, isBlocked)}
+                        className={`px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition ${isBlocked ? "bg-white/10 text-white hover:bg-white/20" : "bg-red-500/20 text-red-300 hover:bg-red-500/30"}`}
+                      >
+                        {isBlocked ? <><UserCheck className="w-4 h-4" /> Unblock User</> : <><Ban className="w-4 h-4" /> Block User</>}
+                      </button>
+                    </div>
+
+                    <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-fuchsia-500/10 to-purple-700/10 border border-fuchsia-400/20">
+                      <p className="text-sm font-semibold mb-2 flex items-center gap-2"><Star className="w-4 h-4 text-fuchsia-300" /> Activate Custom Plan</p>
+                      <div className="flex gap-2 flex-wrap">
+                        <input
+                          type="number"
+                          value={customCredits}
+                          onChange={(e) => setCustomCredits(e.target.value)}
+                          placeholder="Credits (e.g. 5000)"
+                          className="flex-1 min-w-[160px] bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none"
+                        />
+                        <button
+                          onClick={activateCustomPlan}
+                          disabled={activatingCustom}
+                          className="px-5 py-2 rounded-xl font-semibold text-white text-sm flex items-center gap-2"
+                          style={{ background: "linear-gradient(135deg, #d946ef, #9333ea)" }}
+                        >
+                          <Sparkles className="w-4 h-4" /> {activatingCustom ? "Activating..." : "Activate"}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-white/40 mt-2">Adds Custom plan with the credits above for 30 days.</p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Full table */}
+            <div className="overflow-x-auto">
+              <h3 className="font-semibold mb-3 flex items-center gap-2"><Users className="w-5 h-5 text-green-400" /> All Users ({users.length})</h3>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-white/40 text-left border-b border-white/10">
+                    <th className="py-3 px-2">UID</th><th className="py-3 px-2">Name</th><th className="py-3 px-2">Email</th><th className="py-3 px-2">Plan</th><th className="py-3 px-2">Credits</th><th className="py-3 px-2">Status</th><th className="py-3 px-2">Joined</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.uid} className="border-b border-white/5 hover:bg-white/5 cursor-pointer" onClick={() => { setSearchedUser(u); setSearchUid(u.numericUid || ""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                      <td className="py-3 px-2 font-mono text-xs text-white/40">{u.numericUid || "-"}</td>
+                      <td className="py-3 px-2 text-white/70">{u.displayName || "-"}</td>
+                      <td className="py-3 px-2 text-white/70">{u.email}</td>
+                      <td className="py-3 px-2"><span className={`text-xs px-2 py-0.5 rounded-full ${u.planName === "Free Trial" || u.planName === "No Trial" || u.planName === "Free" ? "bg-white/10 text-white/50" : u.planName === "Elite" ? "bg-yellow-500/20 text-yellow-400" : u.planName === "Custom" ? "bg-purple-500/20 text-purple-400" : "bg-green-500/20 text-green-400"}`}>{u.planName}</span></td>
+                      <td className="py-3 px-2">{u.credits}</td>
+                      <td className="py-3 px-2">{u.blocked ? <span className="text-xs text-red-400">Blocked</span> : <span className="text-xs text-green-400">Active</span>}</td>
+                      <td className="py-3 px-2 text-xs text-white/40">{formatDate(u.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}`}</style>
           </div>
-        )}
+          );
+        })()}
 
         {tab === "announce" && (
           <div className="p-5 rounded-2xl bg-white/5 border border-white/10 max-w-lg">
