@@ -14,6 +14,8 @@ interface VaultData {
 
 const ViewVault: React.FC = () => {
   const { vaultId } = useParams<{ vaultId: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [pin, setPin] = useState("");
   const [vaultData, setVaultData] = useState<VaultData | null>(null);
   const [unlocked, setUnlocked] = useState(false);
