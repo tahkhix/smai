@@ -963,12 +963,24 @@ const Admin: React.FC = () => {
           </div>
         )}
 
-        {tab === "inbox" && (
+        {tab === "inbox" && (() => {
+          const filteredApps = applications.filter((a) => !appUidFilter.trim() || a.uid?.includes(appUidFilter.trim()));
+          return (
           <div>
-            <h3 className="font-semibold mb-4 flex items-center gap-2"><Inbox className="w-5 h-5 text-blue-400" /> Custom Plan Applications</h3>
-            {applications.length === 0 && <p className="text-white/40 text-sm">No applications yet.</p>}
+            <h3 className="font-semibold mb-4 flex items-center gap-2"><Inbox className="w-5 h-5 text-blue-400" /> Custom Plan Applications ({filteredApps.length})</h3>
+            <div className="p-3 rounded-2xl bg-white/5 border border-white/10 mb-4 flex items-center gap-2">
+              <Filter className="w-4 h-4 text-white/40" />
+              <input
+                value={appUidFilter}
+                onChange={(e) => setAppUidFilter(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                placeholder="Filter by UID"
+                inputMode="numeric"
+                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs font-mono outline-none"
+              />
+            </div>
+            {filteredApps.length === 0 && <p className="text-white/40 text-sm">No applications.</p>}
             <div className="space-y-3">
-              {applications.map((app) => (
+              {filteredApps.map((app) => (
                 <div key={app.id} className="p-4 rounded-2xl bg-white/5 border border-white/10">
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div><span className="text-white/40">UID:</span> <span className="font-mono">{app.uid}</span></div>
@@ -982,7 +994,8 @@ const Admin: React.FC = () => {
               ))}
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Lightbox */}
