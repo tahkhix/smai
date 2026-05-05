@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Shield, Lock, Eye, Zap, QrCode, Gift, HelpCircle } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import Footer from "@/components/Footer";
-// Agar aapne video public folder mein rakhi hai to path check kar lein
+
+// Aapne video ka size kam kiya hai, to path sahi rakhein
 const VIDEO_PATH = "/bg-video.mp4"; 
 
 const Landing: React.FC = () => {
@@ -17,15 +18,15 @@ const Landing: React.FC = () => {
           loop
           muted
           playsInline
-          className="w-full h-full object-cover opacity-60" // Opacity se video subtle rahay gi
+          className="w-full h-full object-cover opacity-60"
         >
           <source src={VIDEO_PATH} type="video/mp4" />
         </video>
-        {/* Dark Gradient Overlay: Is se text saaf nazar aaye ga aur corners premium lagein ge */}
+        {/* Dark Gradient Overlay for VIP Look */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/80 via-transparent to-[#0f172a]"></div>
       </div>
 
-      {/* --- MAIN CONTENT LAYER (z-10 taake content video ke upar aaye) --- */}
+      {/* --- CONTENT LAYER --- */}
       <div className="relative z-10">
         
         {/* Navbar */}
@@ -46,29 +47,32 @@ const Landing: React.FC = () => {
           <Link to="/auth" className="px-5 py-2 rounded-xl text-sm font-semibold text-white transition hover:brightness-110" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>Get Started</Link>
         </nav>
 
-        {/* Hero Section */}
-        <section className="flex flex-col items-center text-center py-32 px-6 max-w-4xl mx-auto">
-          <div className="mb-4 px-3 py-1 rounded-full text-xs font-medium text-green-400 bg-green-500/10 border border-green-500/20 backdrop-blur-sm">
-            🔒 End-to-End Privacy
-          </div>
+        {/* Hero */}
+        <section className="flex flex-col items-center text-center py-24 px-6 max-w-4xl mx-auto">
+          <div className="mb-4 px-3 py-1 rounded-full text-xs font-medium text-green-400 bg-green-500/10 border border-green-500/20 backdrop-blur-sm">🔒 End-to-End Privacy</div>
           <h1 className="text-4xl md:text-7xl font-extrabold leading-tight mb-6 drop-shadow-2xl">
             Your Photos. Your Rules.<br /><span className="text-green-500">Absolutely Private.</span>
           </h1>
-          <p className="text-lg md:text-xl text-white/80 max-w-2xl mb-10 drop-shadow-md">
-            SecretGPV is the most secure way to share private photos. PIN-protected vaults, 
-            self-destructing links, and zero-knowledge architecture.
+          <p className="text-lg text-white/80 max-w-2xl mb-10 drop-shadow-md">
+            SecretGPV is the most secure way to share private photos. PIN-protected vaults,
+            self-destructing links, view limits, and zero-knowledge architecture.
           </p>
-          <Link to="/auth" 
-            className="px-10 py-5 rounded-2xl text-xl font-bold text-white transition-all hover:scale-105 active:scale-95" 
-            style={{ 
-              background: "linear-gradient(135deg, #22c55e, #16a34a)", 
-              boxShadow: "0 0 30px rgba(34,197,94,0.4)" 
-            }}>
+          <Link to="/auth" className="px-8 py-4 rounded-2xl text-lg font-bold text-white transition-all hover:scale-105 active:scale-95" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", boxShadow: "0 10px 40px rgba(22,163,74,0.4)" }}>
             🚀 Get Started — It's Free
           </Link>
         </section>
 
-        {/* Features Section - Added Glassmorphism Effect */}
+        {/* What is SecretGPV */}
+        <section className="py-16 px-6 max-w-4xl mx-auto backdrop-blur-sm bg-white/5 rounded-3xl border border-white/10 my-10">
+          <h2 className="text-3xl font-bold text-center mb-6">What is <span className="text-green-500">SecretGPV</span>?</h2>
+          <p className="text-white/70 text-center leading-relaxed max-w-3xl mx-auto">
+            SecretGPV is a secure private photo sharing platform that allows users to create encrypted photo vaults.
+            Users can share photos using QR codes and PIN protection. Each vault supports expiry timers and
+            self-destruct view limits, ensuring maximum privacy and control over your shared content.
+          </p>
+        </section>
+
+        {/* Features */}
         <section id="features" className="py-20 px-6 max-w-6xl mx-auto">
           <h2 className="text-3xl font-bold text-center mb-12">Why <span className="text-green-500">SecretGPV</span>?</h2>
           <div className="grid md:grid-cols-3 gap-8">
@@ -83,20 +87,48 @@ const Landing: React.FC = () => {
               <div key={i} className="p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md hover:bg-white/10 hover:border-green-500/40 transition-all duration-300">
                 <div className="mb-4">{f.icon}</div>
                 <h3 className="text-xl font-semibold mb-2">{f.title}</h3>
-                <p className="text-white/60 text-sm leading-relaxed">{f.desc}</p>
+                <p className="text-white/60 text-sm">{f.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Baki Sections (FAQ, etc.) yahan as it is aayengi... */}
-        
+        {/* FAQ */}
+        <section className="py-16 px-6 max-w-4xl mx-auto">
+          <h2 className="text-3xl font-bold text-center mb-10">Frequently Asked <span className="text-green-500">Questions</span></h2>
+          <div className="space-y-4">
+            {[
+              { q: "What is SecretGPV?", a: "SecretGPV is a private photo sharing platform with QR and PIN security, expiry timers, and self-destruct features for maximum privacy." },
+              { q: "How do I create a vault?", a: "Login with Google, upload photos, set a PIN, configure expiry and view limits, and generate a QR code or copy the vault link to share." },
+              { q: "What is a SecretGPV QR code?", a: "It is a secure, branded code that opens a private vault. The recipient must enter the correct PIN to view the photos." },
+              { q: "Is SecretGPV secure?", a: "Yes. It uses PIN protection, expiry timers, self-destruct features, and zero-knowledge architecture. Photos are stored on encrypted Cloudflare R2 infrastructure." },
+              { q: "Do you offer refunds?", a: "Yes, we offer refunds for technical issues. Please check our Refund Policy for more details." },
+            ].map((faq, i) => (
+              <div key={i} className="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm hover:bg-white/10 transition">
+                <h3 className="font-semibold text-sm flex items-center gap-2"><HelpCircle className="w-4 h-4 text-green-500" /> {faq.q}</h3>
+                <p className="text-white/50 text-sm mt-2">{faq.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Trust */}
+        <section className="py-16 px-6 text-center border-t border-white/10 bg-black/20 backdrop-blur-sm">
+          <p className="text-white/40 text-sm uppercase tracking-widest font-semibold">Trusted by privacy-conscious users worldwide</p>
+        </section>
+
         {/* Footer */}
         <Footer />
       </div>
+
+      {/* Hidden SEO Content (for Google Bots) */}
+      <section id="how-it-works" className="sr-only">
+        <h2>How to Create a Vault</h2>
+        <p>Login using Google, Click Create Vault, Upload private photos, Set a PIN, Set expiry, Generate QR.</p>
+      </section>
     </div>
   );
 };
 
 export default Landing;
-          
+        
