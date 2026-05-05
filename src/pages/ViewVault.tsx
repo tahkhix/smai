@@ -189,15 +189,43 @@ const ViewVault: React.FC = () => {
     });
   };
 
+  const goHome = () => navigate("/");
+  const goDashboard = () => navigate(user ? "/dashboard" : "/auth");
+
+  const NavButtons: React.FC<{ floating?: boolean }> = ({ floating }) => (
+    <div className={`flex gap-3 ${floating ? "fixed bottom-5 left-1/2 -translate-x-1/2 z-40" : "justify-center"}`}>
+      <button
+        onClick={goHome}
+        className="group flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold text-white border border-white/15 bg-white/5 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.35)] hover:bg-white/10 hover:scale-[1.03] active:scale-95 transition-all"
+      >
+        <Home className="w-4 h-4 text-emerald-400 group-hover:rotate-[-6deg] transition" /> Home
+      </button>
+      <button
+        onClick={goDashboard}
+        className="group flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold text-white border border-emerald-400/30 bg-gradient-to-br from-emerald-500/30 to-emerald-700/20 backdrop-blur-xl shadow-[0_8px_30px_rgba(16,185,129,0.25)] hover:from-emerald-500/40 hover:scale-[1.03] active:scale-95 transition-all"
+      >
+        <LayoutDashboard className="w-4 h-4 text-emerald-300" /> Dashboard
+      </button>
+    </div>
+  );
+
   if (statusMessage) {
     return (
-      <div className="min-h-screen bg-[#0f172a] flex items-center justify-center px-4">
-        <div className="text-center">
-          <img src={logoSrc} alt="SecretGPV" className="w-16 h-16 mx-auto mb-4 opacity-50" />
-          <div className="text-6xl mb-4">🚫</div>
-          <h1 className="text-xl font-bold text-white mb-2">{statusMessage}</h1>
-          <p className="text-white/40 text-sm">This vault is no longer accessible.</p>
+      <div className="min-h-screen bg-[#0a0f1e] text-white flex items-center justify-center px-4 overflow-hidden relative">
+        <div className="pointer-events-none absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-red-500/20 blur-[120px]" />
+        <div className="pointer-events-none absolute -bottom-32 -right-32 w-[420px] h-[420px] rounded-full bg-purple-700/20 blur-[120px]" />
+        <div
+          className="relative w-full max-w-md text-center rounded-3xl p-8 sm:p-10 border border-white/10 bg-white/5 backdrop-blur-2xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] animate-[fadeInScale_0.5s_ease]"
+          style={{ animation: "fadeInScale .55s cubic-bezier(.2,.7,.2,1)" }}
+        >
+          <img src={logoSrc} alt="SecretGPV" className="w-14 h-14 mx-auto mb-4 drop-shadow-[0_8px_20px_rgba(34,197,94,0.4)]" />
+          <div className="mx-auto mb-4 w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500/20 to-red-800/20 border border-red-500/30 flex items-center justify-center text-3xl">🚫</div>
+          <h1 className="text-2xl font-extrabold mb-2 bg-gradient-to-r from-red-400 to-rose-300 bg-clip-text text-transparent">Vault Not Found</h1>
+          <p className="text-white/60 text-sm mb-1">{statusMessage}</p>
+          <p className="text-white/40 text-xs mb-7">This vault may have expired, been deleted, or reached its view limit.</p>
+          <NavButtons />
         </div>
+        <style>{`@keyframes fadeInScale {0%{opacity:0;transform:scale(.92)}100%{opacity:1;transform:scale(1)}}`}</style>
       </div>
     );
   }
