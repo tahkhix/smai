@@ -41,6 +41,7 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
 export const useAuth = () => useContext(AuthContext);
 
+// ---------------- HELPERS ----------------
 function generateInviteCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let code = "SGPV-";
@@ -58,6 +59,7 @@ function generateNumericUid(): string {
   return uid;
 }
 
+// ---------------- PROVIDER ----------------
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
@@ -66,29 +68,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
+
       if (!firebaseUser) {
         setUserData(null);
         setLoading(false);
         return;
       }
-      const userRef = doc(db, "users", firebaseUser.uid);
-      const unsubSnap = onSnapshot(userRef, async (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          if (!data.numericUid) {
-            const nuid = generateNumericUid();
-            await setDoc(userRef, { numericUid: nuid }, { merge: true });
-          }
-          setUserData({ uid: firebaseUser.uid, ...data } as UserData);
-        }
-        setLoading(false);
-      }, () => setLoading(false));
 
-      return () => unsubSnap();
+      const userRef = doc(db, "users", firebaseUser.uid);
+
+      try {
+        // 🔥 ENSURE USER EXISTS (CRITICAL FIX)
+        const snap = await getDoc(userRef);
+
+        if (!snap.exists()) {
+          await setDoc(userRef, {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email || "",
+            displayName: firebaseUser.displayName || "",
+            photoURL: firebaseUser.photoURL || "",
+            credits: 5,
+            reservedCredits: 0,
+            planName: "Free Trial",
+            inviteCode: generateInviteCode(),
+            numericUid: generateNumericUid(),
+            termsAccepted: true,
+            termsAcceptedAt: serverTimestamp(),
+            isAdmin: false,
+            vaultsCreated: 0,
+            totalViews: 0,
+            referrals: 0,
+            messagesCreated: 0,
+            blocked: false,
+            createdAt: serverTimestamp(),
+          });
+        }
+
+        // 🔥 LIVE LISTENER
+        const unsubSnap = onSnapshot(
+          userRef,
+          (docSnap) => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+
+              setUserData({
+                uid: firebaseUser.uid,
+                ...data,
+              } as UserData);
+            }
+
+            setLoading(false);
+          },
+          () => setLoading(false)
+        );
+
+        return () => unsubSnap();
+      } catch (err) {
+        console.error("Auth listener error:", err);
+        setLoading(false);
+      }
     });
+
     return () => unsubAuth();
   }, []);
 
+  // ---------------- LOGIN ----------------
   const signInWithGoogle = async (termsAccepted: boolean) => {
     const result = await signInWithPopup(auth, googleProvider);
     const u = result.user;
@@ -97,12 +141,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const existing = await getDoc(userRef);
 
     if (!existing.exists()) {
-      const inviteCode = generateInviteCode();
       const searchParams = new URLSearchParams(window.location.search);
       const refCode = searchParams.get("ref") || "";
 
       let deviceId = "";
-      try { deviceId = await getDeviceId(); } catch {}
+      try {
+        deviceId = await getDeviceId();
+      } catch {}
 
       let credits = 5;
       let planName = "Free Trial";
@@ -114,17 +159,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           inviteCode: refCode || undefined,
           userAgent: navigator.userAgent,
         });
+
         credits = res.credits ?? 5;
         planName = res.planName ?? "Free Trial";
       } catch {}
 
       await setDoc(userRef, {
+        uid: u.uid,
         email: u.email || "",
         displayName: u.displayName || "",
         photoURL: u.photoURL || "",
         credits,
         planName,
-        inviteCode,
+        inviteCode: generateInviteCode(),
         numericUid: generateNumericUid(),
         termsAccepted,
         termsAcceptedAt: serverTimestamp(),
@@ -133,18 +180,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         totalViews: 0,
         referrals: 0,
         messagesCreated: 0,
+        blocked: false,
         createdAt: serverTimestamp(),
       });
 
-      // Welcome toast for new users
-      setTimeout(() => toast.success("Welcome! You received 5 free credits 🎉"), 1500);
+      setTimeout(() => {
+        toast.success("Welcome! You received 5 free credits 🎉");
+      }, 1500);
     } else {
       if (termsAccepted) {
-        await setDoc(userRef, { termsAccepted: true, termsAcceptedAt: serverTimestamp() }, { merge: true });
+        await setDoc(
+          userRef,
+          {
+            termsAccepted: true,
+            termsAcceptedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
       }
     }
   };
 
+  // ---------------- LOGOUT ----------------
   const logout = async () => {
     await signOut(auth);
     setUser(null);
