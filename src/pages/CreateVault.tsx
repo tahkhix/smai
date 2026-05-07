@@ -60,7 +60,7 @@ const CreateVault: React.FC = () => {
   const isElite = useElitePlan();
   const navigate = useNavigate();
   
-  // States
+  // --- STATES ---
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [showAllPreviews, setShowAllPreviews] = useState(false);
   const [pin, setPin] = useState("");
@@ -82,7 +82,7 @@ const CreateVault: React.FC = () => {
 
   if (!userData) return <OrbitalLoader />;
 
-  // Credit Logic
+  // --- CREDIT LOGIC ---
   const totalCredits = userData.credits || 0;
   const liveReserved = userData.reservedCredits || 0;
   const availableCredits = Math.max(0, totalCredits - liveReserved + reservedRef.current);
@@ -109,11 +109,12 @@ const CreateVault: React.FC = () => {
   useEffect(() => {
     return () => {
       if (reservedRef.current > 0) {
-        updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(-reservedRef.current) });
+        updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(-reservedRef.current) }).catch(()=>{});
       }
     };
   }, [userData.uid]);
 
+  // --- UPLOAD LOGIC ---
   const uploadSingleImage = async (img: ImageUploadState, idx: number, vaultId: string): Promise<ImageUploadState> => {
     const key = `vaults/${vaultId}/${Date.now()}-${Math.random().toString(36).slice(2)}-${img.file.name}`;
     let compressed: File;
@@ -131,12 +132,11 @@ const CreateVault: React.FC = () => {
   };
 
   const handleFilesSelect = (selectedFiles: File[]) => {
-    // 2,000 photos limit check
     const limitedSelection = selectedFiles.slice(0, 2000);
     const maxSelectable = availableCredits;
 
     if (limitedSelection.length + images.length > maxSelectable) {
-      toast.error(`Credit limit reached. Max ${maxSelectable} photos.`);
+      toast.error(`Limit reached. You have ${maxSelectable} credits left.`);
       return;
     }
 
@@ -169,21 +169,18 @@ const CreateVault: React.FC = () => {
     setImages((prev) => {
       const removed = prev[idx];
       if (removed && removed.status !== "failed") releaseCredits(1);
-      const newImages = prev.filter((_, i) => i !== idx);
-      if (newImages.length <= 3) setShowAllPreviews(false);
-      return newImages;
+      const updated = prev.filter((_, i) => i !== idx);
+      if (updated.length <= 3) setShowAllPreviews(false);
+      return updated;
     });
   };
 
   const allUploaded = images.length > 0 && images.every((i) => i.status === "success");
-  const hasFailed = images.some((i) => i.status === "failed");
-  const uploading = images.some((i) => i.status === "uploading");
   const requiredCredits = images.filter((i) => i.status === "success").length;
-  const hasEnoughCredits = totalCredits >= requiredCredits;
 
   const handleCreate = async () => {
     if (!pin || !/^\d{4,8}$/.test(pin)) return toast.error("PIN must be 4-8 digits");
-    if (!allUploaded) return toast.error("Wait for uploads to finish");
+    if (!allUploaded) return toast.error("Wait for images to finish uploading");
     
     setCreating(true);
     try {
@@ -191,9 +188,16 @@ const CreateVault: React.FC = () => {
       const shortCode = generateShortCode();
       const fileKeys = images.filter((i) => i.status === "success").map((i) => i.key);
 
-      const effectiveViewLimit = isFree ? 5 : isElite && neverViewLimit ? 999999 : viewLimit;
-      const expiryMs = isFree ? 86400000 : neverExpire ? null : (expiryUnit === 'days' ? expiryValue * 86400000 : expiryUnit === 'hours' ? expiryValue * 3600000 : expiryValue * 60000);
-      const expiry = expiryMs ? new Date(Date.now() + expiryMs) : null;
+      const effectiveViewLimit = isFree ? 5 : isElite && neverViewLimit ? Number.MAX_SAFE_INTEGER : viewLimit;
+      
+      const getExpiryMs = () => {
+        switch (expiryUnit) {
+          case "minutes": return expiryValue * 60000;
+          case "hours": return expiryValue * 3600000;
+          case "days": return expiryValue * 86400000;
+        }
+      };
+      const expiry = isFree ? new Date(Date.now() + 86400000) : neverExpire ? null : new Date(Date.now() + getExpiryMs());
 
       await setDoc(doc(db, "vaults", vaultId), {
         ownerId: userData.uid,
@@ -223,24 +227,32 @@ const CreateVault: React.FC = () => {
       setCreatedReminderText(reminderText);
       setCreatedShortCode(shortCode);
       setCreatedVaultId(vaultId);
-      toast.success("Vault created!");
+      toast.success("Vault created successfully!");
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(err.message || "Failed to create vault");
     } finally {
       setCreating(false);
     }
   };
 
+  if (creating) return <OrbitalLoader text="Creating vault..." />;
+
+  // --- RESULT VIEW ---
   if (createdVaultId) {
     return (
       <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
         <h2 className="text-2xl font-bold text-white mb-2">Vault Created! 🎉</h2>
+        <p className="text-white/50 text-sm mb-4">Share the QR code to give access</p>
         <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
         <div className="flex gap-3 mt-6">
-          <button onClick={() => navigate(`/v/${createdVaultId}`)} className="px-6 py-3 rounded-xl font-semibold text-white bg-green-600 hover:bg-green-500">View Vault</button>
-          <button onClick={() => { navigator.clipboard.writeText(`https://secretgpv.vercel.app/v/${createdVaultId}`); toast.success("Copied!"); }} className="px-6 py-3 rounded-xl font-semibold text-white bg-white/10">Copy URL</button>
+          <button onClick={() => navigate(`/v/${createdVaultId}`)} className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition hover:scale-[1.02]" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
+            <Eye className="w-4 h-4" /> View Vault
+          </button>
+          <button onClick={() => { navigator.clipboard.writeText(`https://secretgpv.vercel.app/v/${createdVaultId}`); toast.success("Copied!"); }} className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-white/10 hover:bg-white/20 transition hover:scale-[1.02]">
+            <Copy className="w-4 h-4" /> Copy URL
+          </button>
         </div>
-        <button onClick={() => navigate("/dashboard")} className="mt-4 text-white/50 text-sm">Back to Dashboard</button>
+        <button onClick={() => navigate("/dashboard")} className="mt-4 px-6 py-3 rounded-xl bg-white/5 text-white/50 hover:bg-white/10 transition text-sm">Back to Dashboard</button>
       </div>
     );
   }
@@ -249,23 +261,31 @@ const CreateVault: React.FC = () => {
     <div className="min-h-screen bg-[#0f172a] text-white px-4 py-8 pb-32">
       <div className="max-w-lg mx-auto">
         <button onClick={() => navigate("/dashboard")} className="text-white/50 hover:text-white text-sm mb-6 flex items-center gap-1">
-          <ChevronLeft className="w-4 h-4" /> Dashboard
+          <ChevronLeft className="w-4 h-4" /> Back to Dashboard
         </button>
         
-        <h1 className="text-2xl font-bold mb-6">New Vault</h1>
+        <h1 className="text-2xl font-bold mb-3">Create New Vault</h1>
 
-        {/* Upload Section */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium mb-3">Photos</label>
-          <label className={`flex flex-col items-center gap-2 p-10 rounded-3xl border-2 border-dashed transition-all
-            ${availableCredits <= 0 ? "border-red-500/20 bg-red-500/5 cursor-not-allowed opacity-50" : "border-white/10 bg-white/[0.02] hover:border-green-500/50 cursor-pointer"}`}>
-            <Upload className={`w-10 h-10 ${availableCredits <= 0 ? "text-red-400" : "text-white/20"}`} />
-            <span className="text-sm text-white/40 text-center">
-              {availableCredits <= 0 ? "No credits left" : "Click to select photos"}
-              <br/><span className="text-[10px] opacity-50">Max 2,000 photos per vault</span>
+        {isFree && (
+          <div className="mb-6 p-3 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/20 flex items-start gap-2">
+            <Sparkles className="w-4 h-4 text-green-400 mt-0.5 shrink-0" />
+            <p className="text-xs text-green-300/90 leading-relaxed">
+              Custom View Limit, Expiry, and Full Vault Edit Mode available in <button onClick={() => navigate("/pricing")} className="underline font-semibold hover:text-green-200">Upgrade</button>
+            </p>
+          </div>
+        )}
+
+        {/* --- UPLOAD COMPONENT --- */}
+        <div className="mb-6">
+          <label className="block text-sm font-medium mb-2">Photos</label>
+          <label className={`flex flex-col items-center gap-2 p-8 rounded-2xl border-2 border-dashed transition
+            ${availableCredits <= 0 ? "border-red-500/20 bg-red-500/5 cursor-not-allowed opacity-50" : "border-white/20 hover:border-green-500/50 cursor-pointer"}`}>
+            <Upload className={`w-8 h-8 ${availableCredits <= 0 ? "text-red-400" : "text-white/40"}`} />
+            <span className="text-sm text-white/50 text-center">
+              {availableCredits <= 0 ? "No credits left" : "Click to upload photos"}
+              <br/><span className="text-[10px] opacity-40">Max 2,000 photos per vault</span>
             </span>
-            <input type="file" multiple accept="image/*" className="hidden" 
-                   disabled={availableCredits <= 0}
+            <input type="file" multiple accept="image/*" className="hidden" disabled={availableCredits <= 0}
                    onChange={(e) => handleFilesSelect(Array.from(e.target.files || []))} />
           </label>
 
@@ -273,19 +293,19 @@ const CreateVault: React.FC = () => {
             <div className="mt-4">
               <div className="flex items-center justify-between mb-2">
                  <span className="text-[11px] text-white/40">{images.length} photos selected</span>
-                 {uploading && <Loader2 className="w-3 h-3 animate-spin text-green-400" />}
+                 {images.some(i=>i.status==='uploading') && <Loader2 className="w-3 h-3 animate-spin text-green-400" />}
               </div>
 
               {showAllPreviews ? (
-                <div className="animate-fade-in">
+                <div>
                   <button onClick={() => setShowAllPreviews(false)} className="flex items-center gap-1 text-xs text-green-400 mb-3 hover:underline">
                     <ChevronLeft className="w-3 h-3" /> Back to preview
                   </button>
-                  <div className="grid grid-cols-4 gap-2 max-h-[400px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-4 gap-2">
                     {images.map((img, i) => (
-                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden bg-white/5">
+                      <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
                         <img src={img.preview} alt="" className="w-full h-full object-cover" />
-                        <button onClick={() => removeImage(i)} className="absolute top-1 left-1 bg-black/60 rounded-full p-1"><X className="w-2.5 h-2.5" /></button>
+                        <button onClick={() => removeImage(i)} className="absolute top-1 left-1 bg-black/50 rounded-full p-0.5"><X className="w-3 h-3 text-white" /></button>
                         {img.status === "uploading" && <div className="absolute inset-0 bg-black/40 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin" /></div>}
                       </div>
                     ))}
@@ -294,24 +314,24 @@ const CreateVault: React.FC = () => {
               ) : (
                 <div className="grid grid-cols-4 gap-2">
                   {images.slice(0, 3).map((img, i) => (
-                    <div key={i} className="relative aspect-square rounded-xl overflow-hidden bg-white/5">
+                    <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
                       <img src={img.preview} alt="" className="w-full h-full object-cover" />
-                      <button onClick={() => removeImage(i)} className="absolute top-1 left-1 bg-black/60 rounded-full p-1"><X className="w-2.5 h-2.5" /></button>
+                      <button onClick={() => removeImage(i)} className="absolute top-1 left-1 bg-black/50 rounded-full p-0.5"><X className="w-3 h-3 text-white" /></button>
                     </div>
                   ))}
                   {images.length > 3 && (
-                    <div onClick={() => setShowAllPreviews(true)} className="relative aspect-square rounded-xl overflow-hidden cursor-pointer group">
+                    <div onClick={() => setShowAllPreviews(true)} className="relative aspect-square rounded-lg overflow-hidden cursor-pointer group">
                       <img src={images[3].preview} alt="" className="w-full h-full object-cover blur-[2px]" />
                       <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center group-hover:bg-black/60 transition">
                         <span className="text-white font-bold">+{images.length - 3}</span>
-                        <span className="text-[10px] text-white/50">More</span>
+                        <span className="text-[10px] text-white/50 text-center leading-tight">More<br/>Photos</span>
                       </div>
                     </div>
                   )}
                   {images.length === 4 && (
-                    <div className="relative aspect-square rounded-xl overflow-hidden bg-white/5">
+                    <div className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
                       <img src={images[3].preview} alt="" className="w-full h-full object-cover" />
-                      <button onClick={() => removeImage(3)} className="absolute top-1 left-1 bg-black/60 rounded-full p-1"><X className="w-2.5 h-2.5" /></button>
+                      <button onClick={() => removeImage(3)} className="absolute top-1 left-1 bg-black/50 rounded-full p-0.5"><X className="w-3 h-3 text-white" /></button>
                     </div>
                   )}
                 </div>
@@ -320,65 +340,89 @@ const CreateVault: React.FC = () => {
           )}
         </div>
 
-        {/* PIN Section */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium mb-2">Set Vault PIN</label>
-          <div className="relative">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-            <input
-              type="password"
-              inputMode="numeric"
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
-              placeholder="4-8 digits"
-              className="w-full bg-white/[0.03] border border-white/10 rounded-2xl pl-11 pr-4 py-3.5 outline-none focus:border-green-500/50 tracking-widest"
-            />
-          </div>
+        {/* --- VAULT SETTINGS (Original UI Restored) --- */}
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-2">Vault PIN (4-8 digits)</label>
+          <input
+            type="password"
+            inputMode="numeric"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            placeholder="Enter 4-8 digit PIN"
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none tracking-widest"
+          />
         </div>
 
-        {/* Elite Options */}
         {isElite && (
-          <div className="mb-6 p-4 rounded-2xl bg-yellow-500/5 border border-yellow-500/10 flex items-center gap-3">
-             <input type="checkbox" checked={neverViewLimit} onChange={(e) => setNeverViewLimit(e.target.checked)} className="accent-yellow-500 w-4 h-4" />
-             <label className="text-sm text-yellow-200/80 flex items-center gap-2">Unlimited Views <Sparkles className="w-3 h-3" /></label>
+          <div className="flex items-center gap-3 mb-4 bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-4 rounded-xl border border-yellow-500/20">
+            <input type="checkbox" checked={neverViewLimit} onChange={(e) => setNeverViewLimit(e.target.checked)} className="accent-yellow-500 w-4 h-4" />
+            <label className="text-sm text-yellow-200/90 flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-yellow-400" /> Never View Limit
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 font-bold">ELITE</span>
+            </label>
           </div>
         )}
 
-        {/* View Limit */}
-        {!neverViewLimit && (
-          <div className={`mb-6 p-4 rounded-2xl bg-white/[0.02] border border-white/5 ${isFree ? "opacity-50" : ""}`}>
-             <div className="flex justify-between mb-3">
-                <label className="text-sm font-medium">View Limit</label>
-                <span className="text-xs text-green-400 font-bold">{isFree ? 5 : viewLimit}</span>
-             </div>
-             <input type="range" min="1" max="30000" disabled={isFree} value={isFree ? 5 : viewLimit} 
-                    onChange={(e) => setViewLimit(Number(e.target.value))} className="w-full accent-green-500" />
+        {!(isElite && neverViewLimit) && (
+          <div className={`mb-4 ${isFree ? "opacity-60" : ""}`} onClick={isFree ? () => setUpgradeOpen(true) : undefined}>
+            <label className="text-sm font-medium mb-2 flex items-center gap-2">
+              View Limit: {isFree ? 5 : viewLimit.toLocaleString()}
+              {isFree && <Lock className="w-3 h-3 text-green-400" />}
+            </label>
+            <div className="flex gap-2 items-center">
+              <input type="range" min={1} max={isFree ? 5 : 30000} value={isFree ? 5 : viewLimit} onChange={(e) => !isFree && setViewLimit(Number(e.target.value))} disabled={isFree} className="flex-1 accent-green-500" />
+              <input type="number" value={isFree ? 5 : viewLimit} disabled={isFree} className="w-20 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5 text-white text-sm outline-none" />
+            </div>
           </div>
         )}
 
-        {/* Toggles */}
-        <div className="space-y-3 mb-8">
-           <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-              <input type="checkbox" checked={selfDestruct} onChange={(e) => setSelfDestruct(e.target.checked)} className="accent-green-500 w-4 h-4" />
-              <label className="text-sm text-white/60">Self-destruct after limit</label>
-           </div>
-           <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-              <input type="checkbox" checked={downloadAllowed} onChange={(e) => setDownloadAllowed(e.target.checked)} className="accent-green-500 w-4 h-4" />
-              <label className="text-sm text-white/60">Allow photo downloads</label>
-           </div>
+        <div className={`flex items-center gap-3 mb-4 bg-white/5 p-4 rounded-xl ${isFree ? "opacity-60" : ""}`} onClick={isFree ? () => setUpgradeOpen(true) : undefined}>
+          <input type="checkbox" checked={isFree ? false : neverExpire} onChange={(e) => !isFree && setNeverExpire(e.target.checked)} disabled={isFree} className="accent-green-500 w-4 h-4" />
+          <label className="text-sm text-white/70">Never expire {isFree && <Lock className="w-3 h-3 text-green-400" />}</label>
         </div>
 
-        {/* Action Button */}
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-[#0f172a] via-[#0f172a] to-transparent">
+        {(isFree || !neverExpire) && (
+          <div className={`mb-4 ${isFree ? "opacity-60" : ""}`} onClick={isFree ? () => setUpgradeOpen(true) : undefined}>
+            <label className="text-sm font-medium mb-2">Expiry: {isFree ? "24 hours" : `${expiryValue} ${expiryUnit}`}</label>
+            <div className="flex gap-2">
+              <input type="range" min={1} max={isFree ? 24 : 168} value={isFree ? 24 : expiryValue} onChange={(e) => !isFree && setExpiryValue(Number(e.target.value))} disabled={isFree} className="flex-1 accent-green-500" />
+              <select value={isFree ? "hours" : expiryUnit} onChange={(e) => setExpiryUnit(e.target.value as any)} disabled={isFree} className="bg-white/5 border border-white/10 rounded-xl px-2 text-sm text-white outline-none">
+                <option value="minutes">Min</option><option value="hours">Hrs</option><option value="days">Days</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-2">QR Reminder Text</label>
+          <input type="text" value={reminderText} onChange={(e) => setReminderText(e.target.value)} placeholder="Custom QR text" className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white outline-none text-sm" maxLength={100} />
+        </div>
+
+        <div className="flex items-center gap-3 mb-4 bg-white/5 p-4 rounded-xl">
+          <input type="checkbox" checked={selfDestruct} onChange={(e) => setSelfDestruct(e.target.checked)} className="accent-green-500 w-4 h-4" />
+          <label className="text-sm text-white/70">Self-destruct after limit</label>
+        </div>
+
+        <div className="flex items-center gap-3 mb-8 bg-white/5 p-4 rounded-xl">
+          <input type="checkbox" checked={downloadAllowed} onChange={(e) => setDownloadAllowed(e.target.checked)} className="accent-green-500 w-4 h-4" />
+          <label className="text-sm text-white/70">Allow photo downloads</label>
+        </div>
+
+        {/* --- BOTTOM ACTION BAR --- */}
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-[#0f172a]/80 backdrop-blur-md border-t border-white/5">
           <div className="max-w-lg mx-auto">
-            <button
-              onClick={handleCreate}
-              disabled={!allUploaded || images.length === 0 || creating}
-              className="w-full py-4 rounded-2xl font-bold text-white transition-all active:scale-95 disabled:opacity-50 disabled:grayscale"
-              style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", boxShadow: "0 10px 40px -10px rgba(22,163,74,0.5)" }}
-            >
-              {creating ? "Creating..." : `Create Vault (${requiredCredits} Credits)`}
-            </button>
+            {availableCredits === 0 ? (
+              <button onClick={() => navigate("/pricing")} className="w-full py-4 rounded-xl bg-red-500/20 text-red-400 font-bold border border-red-500/30">No credits left - Upgrade Plan</button>
+            ) : (
+              <button
+                onClick={handleCreate}
+                disabled={!allUploaded || images.length === 0 || creating}
+                className="w-full py-4 rounded-xl font-bold text-white transition hover:scale-[1.01] disabled:opacity-50"
+                style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", boxShadow: "0 10px 30px rgba(22,163,74,0.3)" }}
+              >
+                {creating ? "Creating..." : `Create Vault (${requiredCredits} Credits)`}
+              </button>
+            )}
             <p className="text-center text-[10px] text-white/30 mt-3">
               Available: {availableCredits} / {totalCredits} Credits
               {liveReserved > 0 && <span className="text-yellow-500/50"> • {liveReserved} reserved</span>}
