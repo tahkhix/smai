@@ -35,17 +35,21 @@ const ViewVault: React.FC = () => {
   const lastTap = useRef<number>(0);
   const pinInputRef = useRef<HTMLInputElement>(null);
 
-  // Scroll Lock Logic
+  // Scroll Lock & Reset Position on Close
   useEffect(() => {
     if (viewerOpen) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
-      setScale(1);
-      controls.start({ x: 0, y: 0, scale: 1 });
+      resetImageState();
     }
     return () => { document.body.style.overflow = 'unset'; };
-  }, [viewerOpen, controls]);
+  }, [viewerOpen]);
+
+  const resetImageState = () => {
+    setScale(1);
+    controls.start({ x: 0, y: 0, scale: 1, transition: { type: "spring", stiffness: 300, damping: 30 } });
+  };
 
   const handleVerify = async () => {
     if (!pin || !vaultId) return toast.error("Enter a valid PIN");
@@ -85,25 +89,25 @@ const ViewVault: React.FC = () => {
     finally { setZipping(false); }
   };
 
+  // FIXED: Resetting position on double tap
   const handleDoubleTap = () => {
     const now = Date.now();
     if (now - lastTap.current < 300) {
       if (scale !== 1) {
-        setScale(1);
-        controls.start({ x: 0, y: 0, scale: 1, transition: { type: "spring", stiffness: 300, damping: 30 } });
+        resetImageState();
       } else {
         setScale(2.5);
+        controls.start({ scale: 2.5 });
       }
     }
     lastTap.current = now;
   };
 
-  // Helper for navigation
   const paginate = (newDirection: number) => {
     const newIndex = viewerIndex + newDirection;
     if (newIndex >= 0 && newIndex < (vaultData?.images.length || 0)) {
       setViewerIndex(newIndex);
-      setScale(1); // Reset scale on page change
+      resetImageState(); // Nayi image par position reset karein
     }
   };
 
@@ -163,7 +167,7 @@ const ViewVault: React.FC = () => {
           )}
         </AnimatePresence>
 
-        {/* UPDATED MODAL VIEWER WITH SWIPE & TRANSITION */}
+        {/* MODAL VIEWER: Swipe, Smooth Transition, & Fixed Zoom Reset */}
         <AnimatePresence mode="wait">
           {viewerOpen && (
             <motion.div 
@@ -185,19 +189,21 @@ const ViewVault: React.FC = () => {
                 </button>
               </div>
 
-              {/* Image Container with Swipe Logic */}
+              {/* Image Container */}
               <div 
                 className="w-full h-full flex items-center justify-center overflow-hidden" 
                 onClick={handleDoubleTap}
               >
                 <motion.div
-                  key={viewerIndex} // Crucial for transitions
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
+                  key={viewerIndex}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={controls}
+                  exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ type: "spring", stiffness: 300, damping: 30 }}
                   drag={scale === 1 ? "x" : true}
-                  dragConstraints={scale === 1 ? { left: 0, right: 0 } : { left: -400, right: 400, top: -400, bottom: 400 }}
+                  // Isse image zoom hone par screen se bahar bilkul nahi bhagegi reset par
+                  dragConstraints={scale === 1 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: -500, right: 500, top: -500, bottom: 500 }}
+                  dragElastic={0.1}
                   onDragEnd={(_, info) => {
                     if (scale === 1) {
                       const threshold = 70;
@@ -209,7 +215,7 @@ const ViewVault: React.FC = () => {
                 >
                   <motion.img
                     src={vaultData.images[viewerIndex]}
-                    animate={{ scale: scale }}
+                    style={{ scale }} // Individual scale for the image
                     className="max-w-full max-h-screen object-contain pointer-events-none select-none"
                     crossOrigin="anonymous"
                   />
