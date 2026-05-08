@@ -63,7 +63,6 @@ const CreateVault: React.FC = () => {
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [showAllPreviews, setShowAllPreviews] = useState(false);
   const [pin, setPin] = useState("");
-  // Fixed Input State: Using string to allow empty field for typing
   const [viewLimit, setViewLimit] = useState<string>("5"); 
   const [neverViewLimit, setNeverViewLimit] = useState(false);
   const [selfDestruct, setSelfDestruct] = useState(false);
@@ -213,44 +212,66 @@ const CreateVault: React.FC = () => {
 
   if (creating) return <OrbitalLoader text="Creating vault..." />;
 
-  // --- PREMIUM RESULT VIEW ---
+  // --- PREMIUM COMPACT RESULT VIEW ---
   if (createdVaultId) {
     const vaultUrl = `https://secretgpv.vercel.app/v/${createdVaultId}`;
     return (
-      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4 pb-10">
-        <div className="text-center mb-6">
-           <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-green-500/30">
-              <Check className="w-8 h-8 text-green-400" />
-           </div>
-           <h2 className="text-2xl font-bold text-white">Vault Ready!</h2>
-           <p className="text-white/40 text-sm">QR Code and Link generated</p>
+      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-start px-4 pt-6 overflow-hidden">
+        {/* Success Header */}
+        <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-1.5 mb-4 animate-fade-in">
+           <Check className="w-3.5 h-3.5 text-green-400" />
+           <span className="text-[11px] font-medium text-white/80">Vault created!</span>
         </div>
 
-        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
+        <div className="text-center mb-4">
+           <h2 className="text-xl font-bold text-white leading-tight">Vault Ready!</h2>
+           <p className="text-white/40 text-[10px]">QR Code and Link generated</p>
+        </div>
 
-        {/* Premium Button Grid - No Scrolling Needed */}
-        <div className="w-full max-w-sm mt-8 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <button className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-white font-medium hover:bg-white/10 transition">
-              <Download className="w-4 h-4" /> Download
-            </button>
-            <button className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-white font-medium hover:bg-white/10 transition">
-              <Share2 className="w-4 h-4" /> Share QR
-            </button>
-          </div>
-          
-          <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => navigate(`/v/${createdVaultId}`)} className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-white font-bold transition shadow-lg shadow-green-500/20" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
-              <Eye className="w-4 h-4" /> View Vault
-            </button>
-            <button onClick={() => { navigator.clipboard.writeText(vaultUrl); toast.success("Link Copied!"); }} className="flex items-center justify-center gap-2 py-3.5 rounded-xl bg-white/10 text-white font-bold border border-white/10">
-              <Copy className="w-4 h-4" /> Copy URL
-            </button>
-          </div>
+        {/* Compact QR Container */}
+        <div className="transform scale-90 -mt-4">
+          <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
+        </div>
 
-          <button onClick={() => navigate("/dashboard")} className="w-full py-3 text-white/40 hover:text-white transition text-sm">
-            Back to Dashboard
+        {/* Action Bar - Styled as per your screenshots */}
+        <div className="w-full max-w-xs mt-2 space-y-6">
+          {/* Big Height Download Button */}
+          <button 
+            className="w-full py-5 rounded-[40px] text-white font-bold text-lg transition active:scale-95 shadow-xl shadow-green-500/20"
+            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}
+          >
+            Download QR
           </button>
+
+          {/* Action Icons Row with Space */}
+          <div className="flex items-center justify-around px-2 pt-2">
+            <button onClick={() => navigate(`/v/${createdVaultId}`)} className="flex flex-col items-center gap-2 group">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-active:bg-green-500/20 group-active:border-green-500/40 transition">
+                <Eye className="w-6 h-6 text-green-400" />
+              </div>
+              <span className="text-[10px] text-white/40 font-medium uppercase tracking-wider">View</span>
+            </button>
+
+            <button onClick={() => { navigator.clipboard.writeText(vaultUrl); toast.success("Copied!"); }} className="flex flex-col items-center gap-2 group">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-active:bg-blue-500/20 group-active:border-blue-500/40 transition">
+                <Copy className="w-6 h-6 text-white/80" />
+              </div>
+              <span className="text-[10px] text-white/40 font-medium uppercase tracking-wider">Copy</span>
+            </button>
+
+            <button className="flex flex-col items-center gap-2 group">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-active:bg-purple-500/20 group-active:border-purple-500/40 transition">
+                <Share2 className="w-6 h-6 text-purple-400" />
+              </div>
+              <span className="text-[10px] text-white/40 font-medium uppercase tracking-wider">Share</span>
+            </button>
+          </div>
+
+          <div className="pt-4">
+            <button onClick={() => navigate("/dashboard")} className="w-full py-3.5 rounded-xl bg-white/5 border border-white/5 text-white/40 hover:text-white transition text-xs font-medium uppercase tracking-widest">
+              Back to Dashboard
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -265,7 +286,7 @@ const CreateVault: React.FC = () => {
         
         <h1 className="text-2xl font-bold mb-4">Create Vault</h1>
 
-        {/* Upload Component */}
+        {/* Restore Upload Component */}
         <div className="mb-6">
           <label className={`flex flex-col items-center gap-2 p-8 rounded-2xl border-2 border-dashed transition
             ${availableCredits <= 0 ? "border-red-500/20 bg-red-500/5 opacity-50" : "border-white/20 bg-white/[0.02] hover:border-green-500/50 cursor-pointer"}`}>
@@ -279,49 +300,34 @@ const CreateVault: React.FC = () => {
 
           {images.length > 0 && (
             <div className="mt-4">
-              {showAllPreviews ? (
-                <div>
-                  <button onClick={() => setShowAllPreviews(false)} className="text-xs text-green-400 mb-2 flex items-center gap-1">← Preview Mode</button>
-                  <div className="grid grid-cols-4 gap-2">
-                    {images.map((img, i) => (
-                      <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
-                        <img src={img.preview} className="w-full h-full object-cover" />
-                        <button onClick={() => removeImage(i)} className="absolute top-1 left-1 bg-black/50 rounded-full p-0.5"><X className="w-3 h-3" /></button>
-                      </div>
-                    ))}
+              <div className="grid grid-cols-4 gap-2">
+                {images.slice(0, 3).map((img, i) => (
+                  <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
+                    <img src={img.preview} className="w-full h-full object-cover" />
+                    <button onClick={() => removeImage(i)} className="absolute top-1 left-1 bg-black/50 rounded-full p-0.5"><X className="w-3 h-3" /></button>
                   </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-4 gap-2">
-                  {images.slice(0, 3).map((img, i) => (
-                    <div key={i} className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
-                      <img src={img.preview} className="w-full h-full object-cover" />
-                      <button onClick={() => removeImage(i)} className="absolute top-1 left-1 bg-black/50 rounded-full p-0.5"><X className="w-3 h-3" /></button>
+                ))}
+                {images.length > 3 && (
+                  <div onClick={() => setShowAllPreviews(true)} className="relative aspect-square rounded-lg overflow-hidden cursor-pointer">
+                    <img src={images[3].preview} className="w-full h-full object-cover blur-[2px]" />
+                    <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center">
+                      <span className="text-white font-bold">+{images.length - 3}</span>
+                      <span className="text-[10px]">More</span>
                     </div>
-                  ))}
-                  {images.length > 3 && (
-                    <div onClick={() => setShowAllPreviews(true)} className="relative aspect-square rounded-lg overflow-hidden cursor-pointer group">
-                      <img src={images[3].preview} className="w-full h-full object-cover blur-[2px]" />
-                      <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center">
-                        <span className="text-white font-bold">+{images.length - 3}</span>
-                        <span className="text-[10px]">More</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
 
-        {/* Input PIN */}
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2 opacity-70">Vault PIN</label>
           <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
                  placeholder="4-8 digits" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white outline-none tracking-[0.5em]" />
         </div>
 
-        {/* View Limit - FIXED INPUT LOGIC */}
+        {/* View Limit Box */}
         <div className={`mb-4 p-4 rounded-xl bg-white/[0.02] border border-white/5 ${isFree ? "opacity-50" : ""}`}>
           <label className="text-sm font-medium mb-3 flex items-center justify-between">
             <span>View Limit</span>
@@ -330,20 +336,12 @@ const CreateVault: React.FC = () => {
           <div className="flex gap-3">
             <input type="range" min="1" max={isFree ? 5 : 30000} value={parseInt(viewLimit) || 1} 
                    onChange={(e) => !isFree && setViewLimit(e.target.value)} disabled={isFree} className="flex-1 accent-green-500" />
-            <input
-              type="text"
-              inputMode="numeric"
-              disabled={isFree}
-              value={isFree ? "5" : viewLimit}
+            <input type="text" inputMode="numeric" disabled={isFree} value={isFree ? "5" : viewLimit}
               onChange={(e) => {
                 const val = e.target.value.replace(/\D/g, "");
-                // User can now remove "5" and type "1", "20", etc.
-                if (val === "" || (parseInt(val) >= 0 && parseInt(val) <= 30000)) {
-                  setViewLimit(val);
-                }
+                if (val === "" || (parseInt(val) >= 0 && parseInt(val) <= 30000)) setViewLimit(val);
               }}
-              className="w-20 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-center text-sm outline-none"
-            />
+              className="w-20 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-center text-sm outline-none" />
           </div>
         </div>
 
@@ -359,7 +357,6 @@ const CreateVault: React.FC = () => {
           </div>
         </div>
 
-        {/* Create Button Footer */}
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-[#0f172a]/90 backdrop-blur-md border-t border-white/5">
           <div className="max-w-lg mx-auto">
             <button onClick={handleCreate} disabled={!allUploaded || images.length === 0 || creating}
