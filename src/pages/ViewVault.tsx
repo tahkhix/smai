@@ -35,20 +35,20 @@ const ViewVault: React.FC = () => {
   const lastTap = useRef<number>(0);
   const pinInputRef = useRef<HTMLInputElement>(null);
 
-  // Scroll Lock & Reset Position on Close
   useEffect(() => {
     if (viewerOpen) {
       document.body.style.overflow = 'hidden';
+      // Reset position when opening
+      controls.set({ x: 0, y: 0, opacity: 1, scale: 1 });
     } else {
       document.body.style.overflow = 'unset';
-      resetImageState();
     }
     return () => { document.body.style.overflow = 'unset'; };
-  }, [viewerOpen]);
+  }, [viewerOpen, controls]);
 
-  const resetImageState = () => {
+  const resetImageState = async () => {
     setScale(1);
-    controls.start({ x: 0, y: 0, scale: 1, transition: { type: "spring", stiffness: 300, damping: 30 } });
+    await controls.start({ x: 0, y: 0, transition: { type: "spring", stiffness: 300, damping: 30 } });
   };
 
   const handleVerify = async () => {
@@ -89,7 +89,6 @@ const ViewVault: React.FC = () => {
     finally { setZipping(false); }
   };
 
-  // FIXED: Resetting position on double tap
   const handleDoubleTap = () => {
     const now = Date.now();
     if (now - lastTap.current < 300) {
@@ -97,7 +96,6 @@ const ViewVault: React.FC = () => {
         resetImageState();
       } else {
         setScale(2.5);
-        controls.start({ scale: 2.5 });
       }
     }
     lastTap.current = now;
@@ -107,7 +105,7 @@ const ViewVault: React.FC = () => {
     const newIndex = viewerIndex + newDirection;
     if (newIndex >= 0 && newIndex < (vaultData?.images.length || 0)) {
       setViewerIndex(newIndex);
-      resetImageState(); // Nayi image par position reset karein
+      resetImageState();
     }
   };
 
@@ -118,7 +116,6 @@ const ViewVault: React.FC = () => {
       <div className="min-h-screen bg-[#020617] text-white overflow-x-hidden">
         <div className="max-w-5xl mx-auto px-4 py-8">
           
-          {/* Header */}
           <div className="flex justify-between items-center mb-8 sticky top-0 z-40 bg-[#020617]/90 backdrop-blur-md py-4 border-b border-white/5">
             <div className="flex items-center gap-2">
               <Archive size={16} className="text-emerald-500" />
@@ -134,7 +131,6 @@ const ViewVault: React.FC = () => {
             </div>
           </div>
 
-          {/* Grid View */}
           <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.03 } } }} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-20">
             {vaultData.images.map((src, i) => (
               <motion.div key={`${src}-${i}`} variants={{ hidden: { opacity: 0, scale: 0.95 }, show: { opacity: 1, scale: 1 } }} className="aspect-square rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/5 relative">
@@ -157,7 +153,6 @@ const ViewVault: React.FC = () => {
           </motion.div>
         </div>
 
-        {/* Selection Action Bar */}
         <AnimatePresence>
           {isSelectMode && selectedIndices.size > 0 && (
             <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm bg-emerald-500 p-4 rounded-[2rem] flex justify-between items-center shadow-2xl">
@@ -167,57 +162,44 @@ const ViewVault: React.FC = () => {
           )}
         </AnimatePresence>
 
-        {/* MODAL VIEWER: Swipe, Smooth Transition, & Fixed Zoom Reset */}
-        <AnimatePresence mode="wait">
+        {/* MODAL VIEWER FIXED BLANK ISSUE */}
+        <AnimatePresence>
           {viewerOpen && (
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }} 
-              className={`fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center overflow-hidden ${scale > 1 ? 'touch-none' : 'touch-pan-y'}`}
+              className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center overflow-hidden touch-none"
             >
-              {/* Top Controls */}
               <div className="absolute top-0 w-full p-6 flex justify-between items-center z-[110] bg-gradient-to-b from-black/80 to-transparent">
-                <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">
-                  {viewerIndex + 1} / {vaultData.images.length}
-                </span>
-                <button 
-                  onClick={() => setViewerOpen(false)} 
-                  className="p-3 bg-white/10 rounded-full active:scale-90 transition-transform"
-                >
-                  <X size={20}/>
-                </button>
+                <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">{viewerIndex + 1} / {vaultData.images.length}</span>
+                <button onClick={() => setViewerOpen(false)} className="p-3 bg-white/10 rounded-full active:scale-90"><X size={20}/></button>
               </div>
 
-              {/* Image Container */}
-              <div 
-                className="w-full h-full flex items-center justify-center overflow-hidden" 
-                onClick={handleDoubleTap}
-              >
+              <div className="w-full h-full flex items-center justify-center overflow-hidden" onClick={handleDoubleTap}>
                 <motion.div
                   key={viewerIndex}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={controls}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ type: "spring", damping: 25, stiffness: 200 }}
                   drag={scale === 1 ? "x" : true}
-                  // Isse image zoom hone par screen se bahar bilkul nahi bhagegi reset par
-                  dragConstraints={scale === 1 ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: -500, right: 500, top: -500, bottom: 500 }}
-                  dragElastic={0.1}
+                  dragConstraints={scale === 1 ? { left: 0, right: 0 } : { left: -500, right: 500, top: -500, bottom: 500 }}
                   onDragEnd={(_, info) => {
                     if (scale === 1) {
-                      const threshold = 70;
-                      if (info.offset.x < -threshold) paginate(1);
-                      else if (info.offset.x > threshold) paginate(-1);
+                      if (info.offset.x < -70) paginate(1);
+                      else if (info.offset.x > 70) paginate(-1);
                     }
                   }}
                   className="w-full h-full flex items-center justify-center"
                 >
                   <motion.img
+                    animate={controls} // Position and special animations
+                    style={{ scale }}   // Current zoom scale
                     src={vaultData.images[viewerIndex]}
-                    style={{ scale }} // Individual scale for the image
                     className="max-w-full max-h-screen object-contain pointer-events-none select-none"
                     crossOrigin="anonymous"
+                    onLoad={() => controls.set({ opacity: 1, x: 0, y: 0 })} // Ensure visible on load
                   />
                 </motion.div>
               </div>
@@ -228,7 +210,6 @@ const ViewVault: React.FC = () => {
     );
   }
 
-  // Identity Verification Page (PIN UI)
   return (
     <div className="min-h-screen bg-[#020617] flex flex-col items-center justify-center px-6 relative overflow-hidden">
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[120px] rounded-full" />
