@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+    import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
@@ -40,17 +40,17 @@ const ViewVault: React.FC = () => {
         gallery: '#vault-gallery',
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
-        paddingFn: () => ({ top: 80, bottom: 40, left: 20, right: 20 }),
+        paddingFn: () => ({ top: 100, bottom: 40, left: 20, right: 20 }),
       });
 
       lightbox.on('uiRegister', function() {
-        // Download Button inside Capsule
+        // Forcefully Register Download Button
         lightbox?.pswp?.ui.registerElement({
           name: 'download-btn',
           order: 8,
           isPrimary: true,
           tagName: 'button',
-          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          html: '<svg viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
           onClick: async (event, el, pswp) => {
             const imageUrl = pswp.currSlide.data.src;
             if (!imageUrl) return;
@@ -65,7 +65,7 @@ const ViewVault: React.FC = () => {
               a.click();
               window.URL.revokeObjectURL(url);
               document.body.removeChild(a);
-              toast.success("Saved to device");
+              toast.success("Image Downloaded");
             } catch (err) {
               window.open(imageUrl, '_blank');
             }
@@ -127,83 +127,77 @@ const ViewVault: React.FC = () => {
   if (unlocked && vaultData) {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
-        {/* ULTRA-MODERN FLOATING CAPSULE STYLING */}
         <style>{`
-          /* Capsule Container (Main Bar) */
+          /* Main Capsule Styling */
           .pswp__top-bar {
-            background: white !important;
-            backdrop-filter: blur(20px) !important;
-            -webkit-backdrop-filter: blur(20px) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            backdrop-filter: blur(15px) !important;
             width: auto !important;
-            min-width: 280px !important;
-            height: 56px !important;
-            padding: 0 10px !important;
-            border-radius: 28px !important; /* Perfect Capsule */
+            min-width: 300px !important;
+            height: 60px !important;
+            padding: 0 15px !important;
+            border-radius: 30px !important; 
             display: flex !important;
             align-items: center !important;
             justify-content: space-between !important;
             position: fixed !important;
-            top: 25px !important;
+            top: 30px !important;
             left: 50% !important;
             transform: translateX(-50%) !important;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.4) !important;
-            border: 1px solid rgba(255,255,255,0.2) !important;
-            z-index: 1000 !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+            border: 1px solid #ffffff !important;
+            z-index: 9999 !important;
           }
 
-          /* Counter (Inside Capsule) */
+          /* Counter Inside Capsule - Solid Dark */
           .pswp__counter {
-            height: 36px !important;
-            background: rgba(0, 0, 0, 0.05) !important;
-            color: #121212 !important;
-            padding: 0 16px !important;
-            border-radius: 18px !important;
+            height: 38px !important;
+            background: #f1f1f1 !important;
+            color: #000000 !important; /* Solid Dark Black */
+            padding: 0 18px !important;
+            border-radius: 20px !important;
             display: flex !important;
             align-items: center !important;
-            font-size: 13px !important;
-            font-weight: 700 !important;
-            margin-left: 6px !important;
+            font-size: 14px !important;
+            font-weight: 800 !important;
+            margin-right: auto !important;
             opacity: 1 !important;
           }
 
-          .pswp__counter span {
-             color: #86868b !important;
-             margin: 0 4px;
-             font-weight: 400;
-          }
-
-          /* Icons Styling (Inside Capsule) */
+          /* Icons Styling - Ultra Dark */
           .pswp__button {
             background: transparent !important;
-            width: 44px !important;
-            height: 44px !important;
-            color: #121212 !important;
+            width: 48px !important;
+            height: 48px !important;
+            color: #000000 !important; /* Pure Black */
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            margin: 0 2px !important;
             opacity: 1 !important;
-            transition: all 0.2s ease !important;
+            transition: transform 0.2s ease !important;
+          }
+
+          .pswp__button svg {
+            width: 22px !important;
+            height: 22px !important;
+            stroke: #000000 !important; /* Ensure Dark Stroke */
+            stroke-width: 2.5px !important;
           }
 
           .pswp__button:hover {
-            transform: scale(1.1);
-            color: #000 !important;
+            transform: scale(1.15);
           }
 
           .pswp__button--close:hover {
             color: #ff3b30 !important;
           }
 
-          .pswp__button svg {
-            width: 20px !important;
-            height: 20px !important;
-            stroke-width: 2.2px !important;
+          /* Ensure all PhotoSwipe default icons follow the Dark theme inside capsule */
+          .pswp__button--zoom svg, .pswp__button--close svg, .pswp__button--download-btn svg {
+            stroke: #000000 !important;
           }
 
-          /* Hide background UI elements of PhotoSwipe for cleaner look */
-          .pswp__bg { background: rgba(2, 6, 23, 0.96) !important; }
-          .pswp__preloader { display: none !important; }
+          .pswp__bg { background: rgba(2, 6, 23, 0.98) !important; }
         `}</style>
 
         <div className="max-w-5xl mx-auto px-4 py-8">
@@ -263,7 +257,7 @@ const ViewVault: React.FC = () => {
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[120px] rounded-full" />
       <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm p-10 rounded-[3rem] bg-white/[0.02] border border-white/10 backdrop-blur-3xl text-center shadow-2xl relative z-10">
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
-        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h2>
+        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">Security</h2>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
         <input
           ref={pinInputRef} type="password" inputMode="numeric" value={pin}
