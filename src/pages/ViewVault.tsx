@@ -40,29 +40,37 @@ const ViewVault: React.FC = () => {
         gallery: '#vault-gallery',
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
-        paddingFn: () => ({ top: 30, bottom: 30, left: 20, right: 20 }),
+        paddingFn: () => ({ top: 40, bottom: 40, left: 20, right: 20 }),
       });
 
-      // 1. ADD DOWNLOAD BUTTON IN VIEWER
+      // CUSTOM MODERN UI & AUTO-DOWNLOAD LOGIC
       lightbox.on('uiRegister', function() {
         lightbox?.pswp?.ui.registerElement({
-          name: 'download-button',
+          name: 'download-btn',
           order: 8,
           isPrimary: true,
-          tagName: 'a',
-          // Lucide Download Icon HTML
-          html: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
-          onInit: (el, pswp) => {
-            el.setAttribute('download', '');
-            el.setAttribute('target', '_blank');
-            el.setAttribute('rel', 'noopener');
-            el.style.display = 'flex';
-            el.style.alignItems = 'center';
-            el.style.justifyContent = 'center';
-            
-            pswp.on('change', () => {
-              el.href = pswp.currSlide.data.src;
-            });
+          tagName: 'button',
+          html: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+          onClick: async (event, el, pswp) => {
+            const imageUrl = pswp.currSlide.data.src;
+            if (!imageUrl) return;
+
+            // Simple Auto-Download Logic
+            try {
+              const response = await fetch(imageUrl);
+              const blob = await response.blob();
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `Vault_Image_${Date.now()}.jpg`;
+              document.body.appendChild(a);
+              a.click();
+              window.URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+              toast.success("Image saved!");
+            } catch (err) {
+              window.open(imageUrl, '_blank'); // Fallback
+            }
           }
         });
       });
@@ -107,7 +115,7 @@ const ViewVault: React.FC = () => {
       const content = await zip.generateAsync({ type: "blob" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(content);
-      link.download = `SecretGPV_${vaultId?.slice(0, 4)}.zip`;
+      link.download = `Vault_${vaultId?.slice(0, 4)}.zip`;
       link.click();
       toast.success("ZIP Downloaded!", { id: toastId });
       setIsSelectMode(false);
@@ -121,33 +129,72 @@ const ViewVault: React.FC = () => {
   if (unlocked && vaultData) {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
-        {/* CUSTOM CSS FOR VISIBLE BUTTONS */}
+        {/* ULTRA-MODERN PHOTOSWIPE CUSTOM CSS */}
         <style>{`
-          .pswp__button--close, .pswp__button--download-button {
-            background: rgba(255, 255, 255, 0.1) !important;
-            backdrop-filter: blur(10px);
-            border-radius: 50% !important;
-            margin: 10px !important;
-            width: 44px !important;
-            height: 44px !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: white !important;
+          /* Main Toolbar BG */
+          .pswp__top-bar {
+            padding: 12px !important;
+            background: transparent !important;
+          }
+
+          /* Buttons Styling */
+          .pswp__button {
+            background: rgba(15, 23, 42, 0.6) !important;
+            backdrop-filter: blur(12px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 14px !important;
+            margin-right: 10px !important;
+            width: 46px !important;
+            height: 46px !important;
+            color: #f8fafc !important;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5) !important;
+            transition: all 0.2s ease !important;
           }
-          .pswp__button--close:hover, .pswp__button--download-button:hover {
-            background: rgba(255, 255, 255, 0.2) !important;
-            transform: scale(1.05);
+
+          .pswp__button:hover {
+            background: rgba(30, 41, 59, 0.8) !important;
+            border: 1px solid rgba(16, 185, 129, 0.4) !important;
+            transform: translateY(-2px);
           }
+
+          .pswp__button:active {
+            transform: scale(0.9);
+          }
+
+          /* Specifically for Download, Zoom, and Close Icons */
+          .pswp__button--close { order: 3; }
+          .pswp__button--zoom { order: 2; }
+          .pswp__button--download-btn { order: 1; }
+
+          /* Hide default SVG and use ours or fix theirs */
           .pswp__button svg {
             width: 20px !important;
             height: 20px !important;
+            fill: none !important;
+          }
+
+          /* Caption/Counter Modern Look */
+          .pswp__counter {
+            background: rgba(15, 23, 42, 0.6) !important;
+            backdrop-filter: blur(12px) !important;
+            padding: 6px 14px !important;
+            border-radius: 12px !important;
+            height: auto !important;
+            margin: 12px !important;
+            font-size: 11px !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.1em !important;
+            color: rgba(255,255,255,0.7) !important;
+            border: 1px solid rgba(255,255,255,0.05) !important;
           }
         `}</style>
 
         <div className="max-w-5xl mx-auto px-4 py-8">
+          {/* Grid Header */}
           <div className="flex justify-between items-center mb-8 sticky top-0 z-40 bg-[#020617]/90 backdrop-blur-md py-4 border-b border-white/5">
             <div className="flex items-center gap-2">
               <Archive size={16} className="text-emerald-500" />
@@ -165,7 +212,7 @@ const ViewVault: React.FC = () => {
 
           <div id="vault-gallery" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-20">
             {vaultData.images.map((src, i) => (
-              <div key={i} className="relative overflow-hidden rounded-[1.5rem] bg-white/5 border border-white/5 aspect-square">
+              <div key={i} className="relative overflow-hidden rounded-[1.5rem] bg-white/5 border border-white/5 aspect-square shadow-inner">
                 {isSelectMode ? (
                   <div className="w-full h-full cursor-pointer relative z-10" onClick={() => {
                     const next = new Set(selectedIndices);
@@ -179,7 +226,7 @@ const ViewVault: React.FC = () => {
                   </div>
                 ) : (
                   <a href={src} className="pswp-item block w-full h-full group" data-pswp-width="1200" data-pswp-height="1600" target="_blank" rel="noreferrer">
-                    <img src={src} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" crossOrigin="anonymous" loading="lazy" />
+                    <img src={src} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" crossOrigin="anonymous" loading="lazy" />
                   </a>
                 )}
               </div>
@@ -219,4 +266,4 @@ const ViewVault: React.FC = () => {
 };
 
 export default ViewVault;
-    
+          
