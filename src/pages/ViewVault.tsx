@@ -4,7 +4,7 @@ import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Download, Archive, Loader2, Check, ExternalLink } from "lucide-react";
+import { Download, Archive, Loader2, Check } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
@@ -32,18 +32,41 @@ const ViewVault: React.FC = () => {
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const pinInputRef = useRef<HTMLInputElement>(null);
 
-  // 1. PhotoSwipe Initialization
   useEffect(() => {
-    let lightbox: any = null;
+    let lightbox: PhotoSwipeLightbox | null = null;
 
-    if (unlocked && vaultData) {
+    if (unlocked && vaultData && !isSelectMode) {
       lightbox = new PhotoSwipeLightbox({
         gallery: '#vault-gallery',
-        children: 'a',
+        children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
-        // Performance settings
-        padding: { top: 20, bottom: 20, left: 20, right: 20 },
+        paddingFn: () => ({ top: 30, bottom: 30, left: 20, right: 20 }),
       });
+
+      // 1. ADD DOWNLOAD BUTTON IN VIEWER
+      lightbox.on('uiRegister', function() {
+        lightbox?.pswp?.ui.registerElement({
+          name: 'download-button',
+          order: 8,
+          isPrimary: true,
+          tagName: 'a',
+          // Lucide Download Icon HTML
+          html: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+          onInit: (el, pswp) => {
+            el.setAttribute('download', '');
+            el.setAttribute('target', '_blank');
+            el.setAttribute('rel', 'noopener');
+            el.style.display = 'flex';
+            el.style.alignItems = 'center';
+            el.style.justifyContent = 'center';
+            
+            pswp.on('change', () => {
+              el.href = pswp.currSlide.data.src;
+            });
+          }
+        });
+      });
+
       lightbox.init();
     }
 
@@ -53,7 +76,7 @@ const ViewVault: React.FC = () => {
         lightbox = null;
       }
     };
-  }, [unlocked, vaultData]);
+  }, [unlocked, vaultData, isSelectMode]);
 
   const handleVerify = async () => {
     if (!pin || !vaultId) return toast.error("Enter a valid PIN");
@@ -84,7 +107,7 @@ const ViewVault: React.FC = () => {
       const content = await zip.generateAsync({ type: "blob" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(content);
-      link.download = `Vault_${vaultId?.slice(0, 4)}.zip`;
+      link.download = `SecretGPV_${vaultId?.slice(0, 4)}.zip`;
       link.click();
       toast.success("ZIP Downloaded!", { id: toastId });
       setIsSelectMode(false);
@@ -98,9 +121,33 @@ const ViewVault: React.FC = () => {
   if (unlocked && vaultData) {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
+        {/* CUSTOM CSS FOR VISIBLE BUTTONS */}
+        <style>{`
+          .pswp__button--close, .pswp__button--download-button {
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(10px);
+            border-radius: 50% !important;
+            margin: 10px !important;
+            width: 44px !important;
+            height: 44px !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            color: white !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5) !important;
+          }
+          .pswp__button--close:hover, .pswp__button--download-button:hover {
+            background: rgba(255, 255, 255, 0.2) !important;
+            transform: scale(1.05);
+          }
+          .pswp__button svg {
+            width: 20px !important;
+            height: 20px !important;
+          }
+        `}</style>
+
         <div className="max-w-5xl mx-auto px-4 py-8">
-          
-          {/* Header */}
           <div className="flex justify-between items-center mb-8 sticky top-0 z-40 bg-[#020617]/90 backdrop-blur-md py-4 border-b border-white/5">
             <div className="flex items-center gap-2">
               <Archive size={16} className="text-emerald-500" />
@@ -116,48 +163,30 @@ const ViewVault: React.FC = () => {
             </div>
           </div>
 
-          {/* Grid View with PhotoSwipe Hooks */}
-          <div 
-            id="vault-gallery" 
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-20"
-          >
+          <div id="vault-gallery" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-20">
             {vaultData.images.map((src, i) => (
-              <div key={i} className="relative group">
+              <div key={i} className="relative overflow-hidden rounded-[1.5rem] bg-white/5 border border-white/5 aspect-square">
                 {isSelectMode ? (
-                  <div 
-                    className="aspect-square rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/5 relative cursor-pointer"
-                    onClick={() => {
-                      const next = new Set(selectedIndices);
-                      next.has(i) ? next.delete(i) : next.add(i);
-                      setSelectedIndices(next);
-                    }}
-                  >
-                    <div className={`absolute top-3 left-3 z-30 w-6 h-6 rounded-full border-2 flex items-center justify-center ${selectedIndices.has(i) ? 'bg-emerald-500 border-emerald-400' : 'bg-black/40 border-white/20'}`}>
+                  <div className="w-full h-full cursor-pointer relative z-10" onClick={() => {
+                    const next = new Set(selectedIndices);
+                    next.has(i) ? next.delete(i) : next.add(i);
+                    setSelectedIndices(next);
+                  }}>
+                    <div className={`absolute top-3 left-3 z-20 w-6 h-6 rounded-full border-2 flex items-center justify-center ${selectedIndices.has(i) ? 'bg-emerald-500 border-emerald-400' : 'bg-black/40 border-white/20'}`}>
                       {selectedIndices.has(i) && <Check size={12} strokeWidth={4} />}
                     </div>
-                    <img src={src} className="w-full h-full object-cover opacity-50" crossOrigin="anonymous" />
+                    <img src={src} className={`w-full h-full object-cover ${selectedIndices.has(i) ? 'opacity-40' : 'opacity-100'}`} crossOrigin="anonymous" />
                   </div>
                 ) : (
-                  <motion.a
-                    href={src}
-                    data-pswp-width="1200" // PhotoSwipe needs these to calculate zoom
-                    data-pswp-height="1600"
-                    target="_blank"
-                    rel="noreferrer"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.02 }}
-                    className="block aspect-square rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/5 active:scale-95 transition-transform"
-                  >
-                    <img src={src} className="w-full h-full object-cover" crossOrigin="anonymous" loading="lazy" />
-                  </motion.a>
+                  <a href={src} className="pswp-item block w-full h-full group" data-pswp-width="1200" data-pswp-height="1600" target="_blank" rel="noreferrer">
+                    <img src={src} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" crossOrigin="anonymous" loading="lazy" />
+                  </a>
                 )}
               </div>
             ))}
           </div>
         </div>
 
-        {/* Selection Bar */}
         <AnimatePresence>
           {isSelectMode && selectedIndices.size > 0 && (
             <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm bg-emerald-500 p-4 rounded-[2rem] flex justify-between items-center shadow-2xl">
@@ -175,7 +204,7 @@ const ViewVault: React.FC = () => {
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[120px] rounded-full" />
       <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm p-10 rounded-[3rem] bg-white/[0.02] border border-white/10 backdrop-blur-3xl text-center shadow-2xl relative z-10">
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
-        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h2>
+        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">Security</h2>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
         <input
           ref={pinInputRef} type="password" inputMode="numeric" value={pin}
