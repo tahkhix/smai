@@ -4,7 +4,7 @@ import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Lock, X, Download, Home, LayoutDashboard, Loader2, CheckSquare, Square, Check } from "lucide-react";
+import { Lock, X, Download, Home, LayoutDashboard, Loader2, CheckSquare, Check } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -29,14 +29,18 @@ const ViewVault: React.FC = () => {
   const [direction, setDirection] = useState(0);
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
   
-  // Selection States
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
-  
-  // Zoom State
   const [isZoomed, setIsZoomed] = useState(false);
+  
   const lastTap = useRef<number>(0);
   const pinInputRef = useRef<HTMLInputElement>(null);
+
+  // Jab viewer khule toh body scroll lock ho jaye, close par wapis aa jaye
+  useEffect(() => {
+    if (viewerOpen) document.body.style.overflow = 'hidden';
+    else document.body.style.overflow = 'auto';
+  }, [viewerOpen]);
 
   const handleVerify = async () => {
     if (!pin || !vaultId) return toast.error("Enter a valid PIN");
@@ -67,64 +71,51 @@ const ViewVault: React.FC = () => {
       link.download = `vault-photo-${index + 1}.jpg`;
       link.click();
       URL.revokeObjectURL(link.href);
-    } catch { toast.error(`Failed to download image ${index + 1}`); }
+    } catch { toast.error(`Download failed`); }
   };
 
   const downloadAll = async () => {
     if (!vaultData) return;
-    toast.info("Starting batch download...");
+    toast.info("Downloading all photos...");
     for (let i = 0; i < vaultData.images.length; i++) {
       await downloadImage(vaultData.images[i], i);
-      await new Promise(r => setTimeout(r, 400)); // Gap to prevent browser lag
-    }
-    toast.success("All images downloaded!");
-  };
-
-  const downloadSelected = async () => {
-    const indices = Array.from(selectedIndices);
-    toast.info(`Downloading ${indices.length} selected photos...`);
-    for (const index of indices) {
-      await downloadImage(vaultData.images[index], index);
       await new Promise(r => setTimeout(r, 400));
     }
-    setIsSelectMode(false);
-    setSelectedIndices(new Set());
   };
 
-  // Animations
-  const gridContainer = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.04 } } };
-  const gridItem = { hidden: { opacity: 0, scale: 0.9, y: 15 }, show: { opacity: 1, scale: 1, y: 0 } };
+  const paginate = (newDirection: number) => {
+    if (!vaultData || isZoomed) return;
+    setDirection(newDirection);
+    setImgLoaded(false);
+    setIsZoomed(false);
+    setViewerIndex((prev) => (prev + newDirection + vaultData.images.length) % vaultData.images.length);
+  };
 
-  if (verifying) return <OrbitalLoader text="Verifying Access..." />;
+  const gridContainer = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.03 } } };
+  const gridItem = { hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0 } };
+
+  if (verifying) return <OrbitalLoader text="Checking security..." />;
 
   if (unlocked && vaultData) {
     return (
-      <div className="min-h-screen bg-[#0f172a] text-white px-4 pb-24 pt-6">
-        <div className="max-w-5xl mx-auto">
-          {/* PREMIUM HEADER ACTIONS */}
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-10 sticky top-4 z-40 bg-[#0f172a]/80 backdrop-blur-md p-4 rounded-3xl border border-white/5 shadow-2xl">
-            <div className="flex items-center gap-3">
-              <img src={logoSrc} className="w-8 h-8" alt="logo" />
-              <h1 className="text-lg font-bold tracking-tight">VAULT CONTENT</h1>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <button 
-                onClick={downloadAll}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 text-xs font-bold transition-all"
-              >
-                <Download size={14} className="text-emerald-400" /> DOWNLOAD ALL
-              </button>
+      <div className="min-h-screen bg-[#0f172a] text-white">
+        <div className="max-w-5xl mx-auto px-4 py-8">
+          
+          {/* Header */}
+          <div className="flex justify-between items-center mb-8 sticky top-0 z-40 bg-[#0f172a]/80 backdrop-blur-md py-4 rounded-b-2xl border-b border-white/5">
+            <h1 className="text-xl font-black">VAULT</h1>
+            <div className="flex gap-2">
+              <button onClick={downloadAll} className="p-2 bg-white/5 rounded-xl border border-white/10"><Download size={18}/></button>
               <button 
                 onClick={() => { setIsSelectMode(!isSelectMode); setSelectedIndices(new Set()); }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold transition-all ${isSelectMode ? 'bg-emerald-500 border-emerald-400 text-white shadow-lg shadow-emerald-500/20' : 'bg-white/5 border-white/10 text-white'}`}
+                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${isSelectMode ? 'bg-emerald-500 border-emerald-400' : 'bg-white/5 border-white/10'}`}
               >
-                {isSelectMode ? <Check size={14} /> : <CheckSquare size={14} />} 
-                {isSelectMode ? 'EXIT SELECT' : 'SELECT MODE'}
+                {isSelectMode ? 'EXIT' : 'SELECT'}
               </button>
             </div>
           </div>
 
+          {/* Sequential Grid (Ab ye normal scroll hoga) */}
           <motion.div 
             variants={gridContainer} initial="hidden" animate="show"
             className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
@@ -132,30 +123,13 @@ const ViewVault: React.FC = () => {
             {vaultData.images.map((src, i) => (
               <motion.div 
                 key={`${src}-${i}`} variants={gridItem}
-                className="aspect-square rounded-2xl overflow-hidden bg-white/5 border border-white/5 relative group"
+                className="aspect-square rounded-2xl overflow-hidden bg-white/5 border border-white/5 relative"
               >
-                {/* Selection Overlay */}
                 {isSelectMode && (
-                  <div 
-                    className="absolute inset-0 z-30 cursor-pointer flex items-start justify-end p-2 bg-black/20 transition-all"
-                    onClick={() => toggleSelect(i)}
-                  >
-                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${selectedIndices.has(i) ? 'bg-emerald-500 border-emerald-400 scale-110 shadow-lg' : 'bg-white/10 border-white/30'}`}>
-                      {selectedIndices.has(i) && <Check size={14} className="text-white" strokeWidth={4} />}
-                    </div>
+                  <div className="absolute inset-0 z-30 cursor-pointer p-2" onClick={() => toggleSelect(i)}>
+                    <div className={`w-6 h-6 rounded-full border-2 ${selectedIndices.has(i) ? 'bg-emerald-500 border-emerald-400' : 'bg-white/20'}`} />
                   </div>
                 )}
-
-                {/* Individual Download Button */}
-                {!isSelectMode && (
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); downloadImage(src, i); }}
-                    className="absolute bottom-2 right-2 z-20 p-2 bg-black/60 backdrop-blur-md rounded-xl border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
-                  >
-                    <Download size={14} className="text-emerald-400" />
-                  </button>
-                )}
-
                 <div className="w-full h-full cursor-pointer" onClick={() => !isSelectMode && (setViewerIndex(i), setViewerOpen(true))}>
                   <img src={src} className="w-full h-full object-cover" crossOrigin="anonymous" loading="lazy" />
                 </div>
@@ -163,31 +137,13 @@ const ViewVault: React.FC = () => {
             ))}
           </motion.div>
 
-          {/* FLOAT SELECTION BAR */}
-          <AnimatePresence>
-            {isSelectMode && selectedIndices.size > 0 && (
-              <motion.div 
-                initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }}
-                className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md bg-emerald-500 p-4 rounded-[2rem] flex justify-between items-center shadow-[0_20px_50px_rgba(16,185,129,0.4)] border border-emerald-400"
-              >
-                <span className="text-white font-black text-sm ml-2">{selectedIndices.size} PHOTOS SELECTED</span>
-                <button 
-                  onClick={downloadSelected}
-                  className="bg-white text-emerald-600 px-6 py-2 rounded-xl font-black text-xs shadow-xl active:scale-95 transition-transform"
-                >
-                  DOWNLOAD NOW
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <div className="mt-16 flex justify-center gap-4">
-            <button onClick={() => navigate("/")} className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-bold"><Home size={16}/> HOME</button>
-            <button onClick={() => navigate(user ? "/dashboard" : "/auth")} className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold"><LayoutDashboard size={16}/> DASHBOARD</button>
+          <div className="mt-12 flex justify-center gap-4">
+             <button onClick={() => navigate("/")} className="px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-bold">HOME</button>
+             <button onClick={() => navigate("/dashboard")} className="px-6 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">DASHBOARD</button>
           </div>
         </div>
 
-        {/* IMAGE VIEWER MODAL - (Peley wala smooth zoom logic) */}
+        {/* --- PREMIUM VIEWER (Ismein touch-none rahega) --- */}
         <AnimatePresence>
           {viewerOpen && (
             <motion.div 
@@ -195,24 +151,38 @@ const ViewVault: React.FC = () => {
               className="fixed inset-0 z-[100] bg-black/98 flex flex-col items-center justify-center touch-none"
             >
               <div className="absolute top-0 w-full p-6 flex justify-between items-center z-[110]">
-                <span className="text-[10px] font-black opacity-40 bg-white/10 px-3 py-1 rounded-full uppercase tracking-tighter">Photo {viewerIndex + 1} / {vaultData.images.length}</span>
+                <span className="text-[10px] font-black opacity-40 bg-white/10 px-3 py-1 rounded-full uppercase tracking-widest">Photo {viewerIndex + 1} / {vaultData.images.length}</span>
                 <button onClick={() => setViewerOpen(false)} className="p-3 bg-white/10 rounded-full text-white/70"><X size={20}/></button>
               </div>
 
-              {/* Main Image logic remains same... */}
-              <div className="relative w-full h-full flex items-center justify-center" onClick={() => setIsZoomed(!isZoomed)}>
-                 <motion.img
+              <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+                <motion.div
+                  key={viewerIndex}
+                  initial={{ x: direction > 0 ? 300 : -300, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: direction < 0 ? 300 : -300, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  drag="x"
+                  dragConstraints={{ left: 0, right: 0 }}
+                  onDragEnd={(_, info) => {
+                    if (info.offset.x < -60) paginate(1);
+                    else if (info.offset.x > 60) paginate(-1);
+                  }}
+                  className="absolute w-full h-full flex items-center justify-center p-4"
+                >
+                  <motion.img
+                    onDoubleClick={() => setIsZoomed(!isZoomed)}
                     animate={{ scale: isZoomed ? 2.5 : 1 }}
                     src={vaultData.images[viewerIndex]}
-                    className="max-w-[95%] max-h-[85vh] rounded-xl shadow-2xl"
-                    onLoad={() => setImgLoaded(true)}
+                    className="max-w-full max-h-[85vh] rounded-xl shadow-2xl"
                     crossOrigin="anonymous"
                   />
+                </motion.div>
               </div>
 
               {!isZoomed && (
-                <div className="absolute bottom-12 flex gap-4">
-                   <button onClick={() => downloadImage(vaultData.images[viewerIndex], viewerIndex)} className="px-10 py-4 rounded-2xl bg-emerald-500 font-black text-white shadow-xl active:scale-95 transition-transform flex items-center gap-2">
+                <div className="absolute bottom-12">
+                   <button onClick={() => downloadImage(vaultData.images[viewerIndex], viewerIndex)} className="px-10 py-4 rounded-2xl bg-emerald-500 font-black text-white shadow-xl flex items-center gap-2">
                     <Download size={20} /> SAVE
                   </button>
                 </div>
@@ -224,7 +194,7 @@ const ViewVault: React.FC = () => {
     );
   }
 
-  // --- PIN ENTRY UI (Same as before) ---
+  // PIN Entry (Aapka purana wala PIN UI)
   return (
     <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
       <motion.div 
@@ -232,8 +202,8 @@ const ViewVault: React.FC = () => {
         className="w-full max-w-sm p-8 rounded-[3rem] bg-white/5 border border-white/10 backdrop-blur-3xl text-center shadow-2xl"
       >
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-8 drop-shadow-2xl" />
-        <h2 className="text-3xl font-black mb-2 tracking-tight">PROTECTED</h2>
-        <p className="text-sm opacity-40 mb-10 px-4 font-medium">Enter PIN to view photos.</p>
+        <h2 className="text-3xl font-black mb-2 tracking-tight uppercase">Protected</h2>
+        <p className="text-sm opacity-40 mb-10 px-4">Enter PIN to view photos.</p>
         <input
           ref={pinInputRef} type="text" inputMode="numeric" value={pin}
           onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
@@ -249,4 +219,4 @@ const ViewVault: React.FC = () => {
 };
 
 export default ViewVault;
-    
+  
