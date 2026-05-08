@@ -1,13 +1,17 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { X, Download, Archive, Loader2, Check } from "lucide-react";
+import { Download, Archive, Loader2, Check, ExternalLink } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
-import { motion, AnimatePresence, useAnimation } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
+
+// PhotoSwipe Imports
+import PhotoSwipeLightbox from 'photoswipe/lightbox';
+import 'photoswipe/style.css';
 
 interface VaultData {
   images: string[];
@@ -16,9 +20,7 @@ interface VaultData {
 
 const ViewVault: React.FC = () => {
   const { vaultId } = useParams<{ vaultId: string }>();
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const controls = useAnimation();
   
   const [pin, setPin] = useState("");
   const [vaultData, setVaultData] = useState<VaultData | null>(null);
@@ -26,30 +28,32 @@ const ViewVault: React.FC = () => {
   const [verifying, setVerifying] = useState(false);
   const [zipping, setZipping] = useState(false);
 
-  const [viewerOpen, setViewerOpen] = useState(false);
-  const [viewerIndex, setViewerIndex] = useState(0);
-  const [scale, setScale] = useState(1);
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
-  
-  const lastTap = useRef<number>(0);
   const pinInputRef = useRef<HTMLInputElement>(null);
 
+  // 1. PhotoSwipe Initialization
   useEffect(() => {
-    if (viewerOpen) {
-      document.body.style.overflow = 'hidden';
-      // Reset position when opening
-      controls.set({ x: 0, y: 0, opacity: 1, scale: 1 });
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [viewerOpen, controls]);
+    let lightbox: any = null;
 
-  const resetImageState = async () => {
-    setScale(1);
-    await controls.start({ x: 0, y: 0, transition: { type: "spring", stiffness: 300, damping: 30 } });
-  };
+    if (unlocked && vaultData) {
+      lightbox = new PhotoSwipeLightbox({
+        gallery: '#vault-gallery',
+        children: 'a',
+        pswpModule: () => import('photoswipe'),
+        // Performance settings
+        padding: { top: 20, bottom: 20, left: 20, right: 20 },
+      });
+      lightbox.init();
+    }
+
+    return () => {
+      if (lightbox) {
+        lightbox.destroy();
+        lightbox = null;
+      }
+    };
+  }, [unlocked, vaultData]);
 
   const handleVerify = async () => {
     if (!pin || !vaultId) return toast.error("Enter a valid PIN");
@@ -89,33 +93,14 @@ const ViewVault: React.FC = () => {
     finally { setZipping(false); }
   };
 
-  const handleDoubleTap = () => {
-    const now = Date.now();
-    if (now - lastTap.current < 300) {
-      if (scale !== 1) {
-        resetImageState();
-      } else {
-        setScale(2.5);
-      }
-    }
-    lastTap.current = now;
-  };
-
-  const paginate = (newDirection: number) => {
-    const newIndex = viewerIndex + newDirection;
-    if (newIndex >= 0 && newIndex < (vaultData?.images.length || 0)) {
-      setViewerIndex(newIndex);
-      resetImageState();
-    }
-  };
-
   if (verifying) return <OrbitalLoader text="Authenticating..." />;
 
   if (unlocked && vaultData) {
     return (
-      <div className="min-h-screen bg-[#020617] text-white overflow-x-hidden">
+      <div className="min-h-screen bg-[#020617] text-white">
         <div className="max-w-5xl mx-auto px-4 py-8">
           
+          {/* Header */}
           <div className="flex justify-between items-center mb-8 sticky top-0 z-40 bg-[#020617]/90 backdrop-blur-md py-4 border-b border-white/5">
             <div className="flex items-center gap-2">
               <Archive size={16} className="text-emerald-500" />
@@ -131,78 +116,53 @@ const ViewVault: React.FC = () => {
             </div>
           </div>
 
-          <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.03 } } }} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-20">
+          {/* Grid View with PhotoSwipe Hooks */}
+          <div 
+            id="vault-gallery" 
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pb-20"
+          >
             {vaultData.images.map((src, i) => (
-              <motion.div key={`${src}-${i}`} variants={{ hidden: { opacity: 0, scale: 0.95 }, show: { opacity: 1, scale: 1 } }} className="aspect-square rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/5 relative">
-                {isSelectMode && (
-                  <div className="absolute inset-0 z-30 cursor-pointer p-3" onClick={() => {
-                    const next = new Set(selectedIndices);
-                    next.has(i) ? next.delete(i) : next.add(i);
-                    setSelectedIndices(next);
-                  }}>
-                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${selectedIndices.has(i) ? 'bg-emerald-500 border-emerald-400' : 'bg-black/40 border-white/20'}`}>
+              <div key={i} className="relative group">
+                {isSelectMode ? (
+                  <div 
+                    className="aspect-square rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/5 relative cursor-pointer"
+                    onClick={() => {
+                      const next = new Set(selectedIndices);
+                      next.has(i) ? next.delete(i) : next.add(i);
+                      setSelectedIndices(next);
+                    }}
+                  >
+                    <div className={`absolute top-3 left-3 z-30 w-6 h-6 rounded-full border-2 flex items-center justify-center ${selectedIndices.has(i) ? 'bg-emerald-500 border-emerald-400' : 'bg-black/40 border-white/20'}`}>
                       {selectedIndices.has(i) && <Check size={12} strokeWidth={4} />}
                     </div>
+                    <img src={src} className="w-full h-full object-cover opacity-50" crossOrigin="anonymous" />
                   </div>
+                ) : (
+                  <motion.a
+                    href={src}
+                    data-pswp-width="1200" // PhotoSwipe needs these to calculate zoom
+                    data-pswp-height="1600"
+                    target="_blank"
+                    rel="noreferrer"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: i * 0.02 }}
+                    className="block aspect-square rounded-[1.5rem] overflow-hidden bg-white/5 border border-white/5 active:scale-95 transition-transform"
+                  >
+                    <img src={src} className="w-full h-full object-cover" crossOrigin="anonymous" loading="lazy" />
+                  </motion.a>
                 )}
-                <div className="w-full h-full cursor-pointer" onClick={() => !isSelectMode && (setViewerIndex(i), setViewerOpen(true))}>
-                  <img src={src} className="w-full h-full object-cover" crossOrigin="anonymous" loading="lazy" />
-                </div>
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         </div>
 
+        {/* Selection Bar */}
         <AnimatePresence>
           {isSelectMode && selectedIndices.size > 0 && (
             <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm bg-emerald-500 p-4 rounded-[2rem] flex justify-between items-center shadow-2xl">
               <span className="text-white font-black text-[10px] ml-4 uppercase">{selectedIndices.size} Selected</span>
               <button onClick={() => downloadAsZip(Array.from(selectedIndices))} className="bg-black text-white px-8 py-3 rounded-2xl font-black text-[9px] uppercase tracking-widest">Get ZIP</button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* MODAL VIEWER FIXED BLANK ISSUE */}
-        <AnimatePresence>
-          {viewerOpen && (
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
-              className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center overflow-hidden touch-none"
-            >
-              <div className="absolute top-0 w-full p-6 flex justify-between items-center z-[110] bg-gradient-to-b from-black/80 to-transparent">
-                <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">{viewerIndex + 1} / {vaultData.images.length}</span>
-                <button onClick={() => setViewerOpen(false)} className="p-3 bg-white/10 rounded-full active:scale-90"><X size={20}/></button>
-              </div>
-
-              <div className="w-full h-full flex items-center justify-center overflow-hidden" onClick={handleDoubleTap}>
-                <motion.div
-                  key={viewerIndex}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                  drag={scale === 1 ? "x" : true}
-                  dragConstraints={scale === 1 ? { left: 0, right: 0 } : { left: -500, right: 500, top: -500, bottom: 500 }}
-                  onDragEnd={(_, info) => {
-                    if (scale === 1) {
-                      if (info.offset.x < -70) paginate(1);
-                      else if (info.offset.x > 70) paginate(-1);
-                    }
-                  }}
-                  className="w-full h-full flex items-center justify-center"
-                >
-                  <motion.img
-                    animate={controls} // Position and special animations
-                    style={{ scale }}   // Current zoom scale
-                    src={vaultData.images[viewerIndex]}
-                    className="max-w-full max-h-screen object-contain pointer-events-none select-none"
-                    crossOrigin="anonymous"
-                    onLoad={() => controls.set({ opacity: 1, x: 0, y: 0 })} // Ensure visible on load
-                  />
-                </motion.div>
-              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -230,4 +190,4 @@ const ViewVault: React.FC = () => {
 };
 
 export default ViewVault;
-  
+    
