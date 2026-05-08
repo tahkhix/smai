@@ -4,7 +4,7 @@ import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { X, Download, Home, LayoutDashboard, Loader2, CheckSquare, Check, Archive } from "lucide-react";
+import { X, Download, Archive, Loader2, Check } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import JSZip from "jszip";
@@ -35,7 +35,7 @@ const ViewVault: React.FC = () => {
   const lastTap = useRef<number>(0);
   const pinInputRef = useRef<HTMLInputElement>(null);
 
-  // 1. SCROLL LOCK LOGIC: Piche wala page tabhi rukega jab viewer khulega
+  // Scroll Lock Logic
   useEffect(() => {
     if (viewerOpen) {
       document.body.style.overflow = 'hidden';
@@ -60,7 +60,6 @@ const ViewVault: React.FC = () => {
     } finally { setVerifying(false); }
   };
 
-  // 2. ZIP DOWNLOAD FUNCTION
   const downloadAsZip = async (indicesToDownload?: number[]) => {
     if (!vaultData) return;
     setZipping(true);
@@ -86,7 +85,6 @@ const ViewVault: React.FC = () => {
     finally { setZipping(false); }
   };
 
-  // 3. CENTERED ZOOM & RESET LOGIC
   const handleDoubleTap = () => {
     const now = Date.now();
     if (now - lastTap.current < 300) {
@@ -98,6 +96,15 @@ const ViewVault: React.FC = () => {
       }
     }
     lastTap.current = now;
+  };
+
+  // Helper for navigation
+  const paginate = (newDirection: number) => {
+    const newIndex = viewerIndex + newDirection;
+    if (newIndex >= 0 && newIndex < (vaultData?.images.length || 0)) {
+      setViewerIndex(newIndex);
+      setScale(1); // Reset scale on page change
+    }
   };
 
   if (verifying) return <OrbitalLoader text="Authenticating..." />;
@@ -156,8 +163,8 @@ const ViewVault: React.FC = () => {
           )}
         </AnimatePresence>
 
-        {/* 4. DYNAMIC MODAL VIEWER: Scale 1 par scroll ho sakta hai, Zoom par lock */}
-        <AnimatePresence>
+        {/* UPDATED MODAL VIEWER WITH SWIPE & TRANSITION */}
+        <AnimatePresence mode="wait">
           {viewerOpen && (
             <motion.div 
               initial={{ opacity: 0 }} 
@@ -165,23 +172,45 @@ const ViewVault: React.FC = () => {
               exit={{ opacity: 0 }} 
               className={`fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center overflow-hidden ${scale > 1 ? 'touch-none' : 'touch-pan-y'}`}
             >
+              {/* Top Controls */}
               <div className="absolute top-0 w-full p-6 flex justify-between items-center z-[110] bg-gradient-to-b from-black/80 to-transparent">
-                <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">{viewerIndex + 1} / {vaultData.images.length}</span>
-                <button onClick={() => setViewerOpen(false)} className="p-3 bg-white/10 rounded-full active:scale-90 transition-transform"><X size={20}/></button>
+                <span className="text-[10px] font-black opacity-40 uppercase tracking-widest">
+                  {viewerIndex + 1} / {vaultData.images.length}
+                </span>
+                <button 
+                  onClick={() => setViewerOpen(false)} 
+                  className="p-3 bg-white/10 rounded-full active:scale-90 transition-transform"
+                >
+                  <X size={20}/>
+                </button>
               </div>
 
-              <div className="w-full h-full flex items-center justify-center overflow-hidden" onClick={handleDoubleTap}>
+              {/* Image Container with Swipe Logic */}
+              <div 
+                className="w-full h-full flex items-center justify-center overflow-hidden" 
+                onClick={handleDoubleTap}
+              >
                 <motion.div
-                  drag={scale > 1}
-                  dragConstraints={scale > 1 ? { left: -350, right: 350, top: -350, bottom: 350 } : { left: 0, right: 0 }}
-                  animate={controls}
+                  key={viewerIndex} // Crucial for transitions
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  drag={scale === 1 ? "x" : true}
+                  dragConstraints={scale === 1 ? { left: 0, right: 0 } : { left: -400, right: 400, top: -400, bottom: 400 }}
+                  onDragEnd={(_, info) => {
+                    if (scale === 1) {
+                      const threshold = 70;
+                      if (info.offset.x < -threshold) paginate(1);
+                      else if (info.offset.x > threshold) paginate(-1);
+                    }
+                  }}
                   className="w-full h-full flex items-center justify-center"
                 >
                   <motion.img
                     src={vaultData.images[viewerIndex]}
                     animate={{ scale: scale }}
-                    transition={{ type: "spring", stiffness: 250, damping: 25 }}
-                    className="max-w-full max-h-screen object-contain pointer-events-none"
+                    className="max-w-full max-h-screen object-contain pointer-events-none select-none"
                     crossOrigin="anonymous"
                   />
                 </motion.div>
@@ -193,13 +222,13 @@ const ViewVault: React.FC = () => {
     );
   }
 
-  // Identity Verification Page
+  // Identity Verification Page (PIN UI)
   return (
     <div className="min-h-screen bg-[#020617] flex flex-col items-center justify-center px-6 relative overflow-hidden">
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[120px] rounded-full" />
       <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm p-10 rounded-[3rem] bg-white/[0.02] border border-white/10 backdrop-blur-3xl text-center shadow-2xl relative z-10">
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
-        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">Security</h2>
+        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h2>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
         <input
           ref={pinInputRef} type="password" inputMode="numeric" value={pin}
@@ -214,3 +243,4 @@ const ViewVault: React.FC = () => {
 };
 
 export default ViewVault;
+  
