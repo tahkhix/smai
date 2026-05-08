@@ -263,7 +263,7 @@ const ViewVault: React.FC = () => {
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[120px] rounded-full" />
       <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm p-10 rounded-[3rem] bg-white/[0.02] border border-white/10 backdrop-blur-3xl text-center shadow-2xl relative z-10">
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
-        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h3>
+        <h3 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h3>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
         <input
           ref={pinInputRef} type="password" inputMode="numeric" value={pin}
