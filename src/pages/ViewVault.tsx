@@ -40,36 +40,36 @@ const ViewVault: React.FC = () => {
         gallery: '#vault-gallery',
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
-        paddingFn: () => ({ top: 40, bottom: 40, left: 20, right: 20 }),
+        // Thoda gap badhaya hai premium feel ke liye
+        paddingFn: () => ({ top: 60, bottom: 60, left: 20, right: 20 }),
       });
 
-      // CUSTOM MODERN UI & AUTO-DOWNLOAD LOGIC
+      // --- ULTRA-MODERN PREMIUM NAVIGATION LOGIC ---
       lightbox.on('uiRegister', function() {
+        // 1. Download Button (Modern SVG)
         lightbox?.pswp?.ui.registerElement({
           name: 'download-btn',
           order: 8,
           isPrimary: true,
           tagName: 'button',
-          html: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
           onClick: async (event, el, pswp) => {
             const imageUrl = pswp.currSlide.data.src;
             if (!imageUrl) return;
-
-            // Simple Auto-Download Logic
             try {
               const response = await fetch(imageUrl);
               const blob = await response.blob();
               const url = window.URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              a.download = `Vault_Image_${Date.now()}.jpg`;
+              a.download = `SecretGPV_${Date.now()}.jpg`;
               document.body.appendChild(a);
               a.click();
               window.URL.revokeObjectURL(url);
               document.body.removeChild(a);
               toast.success("Image saved!");
             } catch (err) {
-              window.open(imageUrl, '_blank'); // Fallback
+              window.open(imageUrl, '_blank');
             }
           }
         });
@@ -115,7 +115,7 @@ const ViewVault: React.FC = () => {
       const content = await zip.generateAsync({ type: "blob" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(content);
-      link.download = `Vault_${vaultId?.slice(0, 4)}.zip`;
+      link.download = `SecretGPV_${vaultId?.slice(0, 4)}.zip`;
       link.click();
       toast.success("ZIP Downloaded!", { id: toastId });
       setIsSelectMode(false);
@@ -129,67 +129,79 @@ const ViewVault: React.FC = () => {
   if (unlocked && vaultData) {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
-        {/* ULTRA-MODERN PHOTOSWIPE CUSTOM CSS */}
+        {/* ULTRA-MODERN PREMIUM STYLING */}
         <style>{`
-          /* Main Toolbar BG */
+          /* Hide default bar background */
           .pswp__top-bar {
-            padding: 12px !important;
             background: transparent !important;
+            padding: 20px !important;
+            display: flex !important;
+            justify-content: flex-end !important;
+            gap: 10px !important;
           }
 
-          /* Buttons Styling */
+          /* Round Rectangle Icon Styling (Modern White/Black) */
           .pswp__button {
-            background: rgba(15, 23, 42, 0.6) !important;
-            backdrop-filter: blur(12px) saturate(180%) !important;
-            -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
-            border: 1px solid rgba(255, 255, 255, 0.1) !important;
-            border-radius: 14px !important;
-            margin-right: 10px !important;
-            width: 46px !important;
-            height: 46px !important;
-            color: #f8fafc !important;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+            background: rgba(255, 255, 255, 0.9) !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+            border-radius: 14px !important; /* Squircle touch */
+            width: 42px !important;
+            height: 42px !important;
+            color: #121212 !important; /* Black Icons */
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            transition: all 0.2s ease !important;
+            margin: 0 !important;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2) !important;
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1) !important;
+            opacity: 1 !important;
           }
 
           .pswp__button:hover {
-            background: rgba(30, 41, 59, 0.8) !important;
-            border: 1px solid rgba(16, 185, 129, 0.4) !important;
-            transform: translateY(-2px);
+            transform: translateY(-2px) scale(1.05) !important;
+            background: #ffffff !important;
           }
 
-          .pswp__button:active {
-            transform: scale(0.9);
-          }
-
-          /* Specifically for Download, Zoom, and Close Icons */
-          .pswp__button--close { order: 3; }
-          .pswp__button--zoom { order: 2; }
-          .pswp__button--download-btn { order: 1; }
-
-          /* Hide default SVG and use ours or fix theirs */
           .pswp__button svg {
             width: 20px !important;
             height: 20px !important;
             fill: none !important;
+            stroke: currentColor !important;
+            stroke-width: 2px !important;
           }
 
-          /* Caption/Counter Modern Look */
+          /* Counter Styling (Premium Glass) */
           .pswp__counter {
-            background: rgba(15, 23, 42, 0.6) !important;
-            backdrop-filter: blur(12px) !important;
-            padding: 6px 14px !important;
-            border-radius: 12px !important;
-            height: auto !important;
-            margin: 12px !important;
-            font-size: 11px !important;
-            font-weight: 900 !important;
-            letter-spacing: 0.1em !important;
-            color: rgba(255,255,255,0.7) !important;
-            border: 1px solid rgba(255,255,255,0.05) !important;
+            height: 42px !important;
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(10px) !important;
+            color: white !important;
+            padding: 0 16px !important;
+            border-radius: 14px !important;
+            display: flex !important;
+            align-items: center !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            margin: 0 !important;
+            order: -1; /* Move to left side */
+            margin-right: auto !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+          }
+
+          /* Specialized Close Button Hover */
+          .pswp__button--close:hover {
+            color: #ff3b30 !important;
+          }
+
+          /* Smooth Entrance Animation for icons */
+          .pswp__ui--one-bar .pswp__button {
+             animation: premiumFade 0.4s ease-out backwards;
+          }
+
+          @keyframes premiumFade {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
           }
         `}</style>
 
@@ -251,7 +263,7 @@ const ViewVault: React.FC = () => {
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[120px] rounded-full" />
       <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm p-10 rounded-[3rem] bg-white/[0.02] border border-white/10 backdrop-blur-3xl text-center shadow-2xl relative z-10">
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
-        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">Security</h2>
+        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h3>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
         <input
           ref={pinInputRef} type="password" inputMode="numeric" value={pin}
@@ -266,4 +278,4 @@ const ViewVault: React.FC = () => {
 };
 
 export default ViewVault;
-          
+    
