@@ -40,13 +40,11 @@ const ViewVault: React.FC = () => {
         gallery: '#vault-gallery',
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
-        // Thoda gap badhaya hai premium feel ke liye
-        paddingFn: () => ({ top: 60, bottom: 60, left: 20, right: 20 }),
+        paddingFn: () => ({ top: 80, bottom: 40, left: 20, right: 20 }),
       });
 
-      // --- ULTRA-MODERN PREMIUM NAVIGATION LOGIC ---
       lightbox.on('uiRegister', function() {
-        // 1. Download Button (Modern SVG)
+        // Download Button inside Capsule
         lightbox?.pswp?.ui.registerElement({
           name: 'download-btn',
           order: 8,
@@ -67,7 +65,7 @@ const ViewVault: React.FC = () => {
               a.click();
               window.URL.revokeObjectURL(url);
               document.body.removeChild(a);
-              toast.success("Image saved!");
+              toast.success("Saved to device");
             } catch (err) {
               window.open(imageUrl, '_blank');
             }
@@ -115,7 +113,7 @@ const ViewVault: React.FC = () => {
       const content = await zip.generateAsync({ type: "blob" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(content);
-      link.download = `SecretGPV_${vaultId?.slice(0, 4)}.zip`;
+      link.download = `Vault_${vaultId?.slice(0, 4)}.zip`;
       link.click();
       toast.success("ZIP Downloaded!", { id: toastId });
       setIsSelectMode(false);
@@ -129,84 +127,86 @@ const ViewVault: React.FC = () => {
   if (unlocked && vaultData) {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
-        {/* ULTRA-MODERN PREMIUM STYLING */}
+        {/* ULTRA-MODERN FLOATING CAPSULE STYLING */}
         <style>{`
-          /* Hide default bar background */
+          /* Capsule Container (Main Bar) */
           .pswp__top-bar {
-            background: transparent !important;
-            padding: 20px !important;
-            display: flex !important;
-            justify-content: flex-end !important;
-            gap: 10px !important;
-          }
-
-          /* Round Rectangle Icon Styling (Modern White/Black) */
-          .pswp__button {
-            background: rgba(255, 255, 255, 0.9) !important;
-            backdrop-filter: blur(10px) !important;
-            -webkit-backdrop-filter: blur(10px) !important;
-            border-radius: 14px !important; /* Squircle touch */
-            width: 42px !important;
-            height: 42px !important;
-            color: #121212 !important; /* Black Icons */
+            background: white !important;
+            backdrop-filter: blur(20px) !important;
+            -webkit-backdrop-filter: blur(20px) !important;
+            width: auto !important;
+            min-width: 280px !important;
+            height: 56px !important;
+            padding: 0 10px !important;
+            border-radius: 28px !important; /* Perfect Capsule */
             display: flex !important;
             align-items: center !important;
-            justify-content: center !important;
-            margin: 0 !important;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.2) !important;
-            transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1) !important;
+            justify-content: space-between !important;
+            position: fixed !important;
+            top: 25px !important;
+            left: 50% !important;
+            transform: translateX(-50%) !important;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4) !important;
+            border: 1px solid rgba(255,255,255,0.2) !important;
+            z-index: 1000 !important;
+          }
+
+          /* Counter (Inside Capsule) */
+          .pswp__counter {
+            height: 36px !important;
+            background: rgba(0, 0, 0, 0.05) !important;
+            color: #121212 !important;
+            padding: 0 16px !important;
+            border-radius: 18px !important;
+            display: flex !important;
+            align-items: center !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            margin-left: 6px !important;
             opacity: 1 !important;
           }
 
+          .pswp__counter span {
+             color: #86868b !important;
+             margin: 0 4px;
+             font-weight: 400;
+          }
+
+          /* Icons Styling (Inside Capsule) */
+          .pswp__button {
+            background: transparent !important;
+            width: 44px !important;
+            height: 44px !important;
+            color: #121212 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            margin: 0 2px !important;
+            opacity: 1 !important;
+            transition: all 0.2s ease !important;
+          }
+
           .pswp__button:hover {
-            transform: translateY(-2px) scale(1.05) !important;
-            background: #ffffff !important;
+            transform: scale(1.1);
+            color: #000 !important;
+          }
+
+          .pswp__button--close:hover {
+            color: #ff3b30 !important;
           }
 
           .pswp__button svg {
             width: 20px !important;
             height: 20px !important;
-            fill: none !important;
-            stroke: currentColor !important;
-            stroke-width: 2px !important;
+            stroke-width: 2.2px !important;
           }
 
-          /* Counter Styling (Premium Glass) */
-          .pswp__counter {
-            height: 42px !important;
-            background: rgba(255, 255, 255, 0.1) !important;
-            backdrop-filter: blur(10px) !important;
-            color: white !important;
-            padding: 0 16px !important;
-            border-radius: 14px !important;
-            display: flex !important;
-            align-items: center !important;
-            font-size: 12px !important;
-            font-weight: 700 !important;
-            margin: 0 !important;
-            order: -1; /* Move to left side */
-            margin-right: auto !important;
-            border: 1px solid rgba(255,255,255,0.1) !important;
-          }
-
-          /* Specialized Close Button Hover */
-          .pswp__button--close:hover {
-            color: #ff3b30 !important;
-          }
-
-          /* Smooth Entrance Animation for icons */
-          .pswp__ui--one-bar .pswp__button {
-             animation: premiumFade 0.4s ease-out backwards;
-          }
-
-          @keyframes premiumFade {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
+          /* Hide background UI elements of PhotoSwipe for cleaner look */
+          .pswp__bg { background: rgba(2, 6, 23, 0.96) !important; }
+          .pswp__preloader { display: none !important; }
         `}</style>
 
         <div className="max-w-5xl mx-auto px-4 py-8">
-          {/* Grid Header */}
           <div className="flex justify-between items-center mb-8 sticky top-0 z-40 bg-[#020617]/90 backdrop-blur-md py-4 border-b border-white/5">
             <div className="flex items-center gap-2">
               <Archive size={16} className="text-emerald-500" />
@@ -263,7 +263,7 @@ const ViewVault: React.FC = () => {
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[120px] rounded-full" />
       <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="w-full max-w-sm p-10 rounded-[3rem] bg-white/[0.02] border border-white/10 backdrop-blur-3xl text-center shadow-2xl relative z-10">
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
-        <h3 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h3>
+        <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">SecretGPV</h2>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
         <input
           ref={pinInputRef} type="password" inputMode="numeric" value={pin}
