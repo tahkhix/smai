@@ -100,6 +100,7 @@ const BuyPlan: React.FC = () => {
       });
 
       setSuccess(true);
+      triggerAdminPush();
 
       // Auto message after 5s
       setTimeout(async () => {
