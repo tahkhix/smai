@@ -244,6 +244,7 @@ const Dashboard: React.FC = () => {
       </div>
 
       {showInbox && <AdminMessageInbox onClose={() => setShowInbox(false)} />}
+      <PinModal open={showPin} onClose={() => setShowPin(false)} />
     </div>
   );
 };
