@@ -7,6 +7,7 @@ import { uploadToCloudinary } from "@/lib/cloudinary";
 import { toast } from "sonner";
 import { Copy, Upload, CheckCircle, AlertCircle, Loader2, X, Globe, Bitcoin, Building2 } from "lucide-react";
 import easypaisaLogo from "@/assets/easypaisa-logo.jpg";
+import { triggerAdminPush } from "@/lib/worker";
 
 const USD_TO_PKR = 280;
 
