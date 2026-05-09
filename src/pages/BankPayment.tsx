@@ -89,6 +89,7 @@ const BankPayment: React.FC = () => {
       });
 
       setSuccess(true);
+      triggerAdminPush();
 
       // 3. Admin Notification
       setTimeout(async () => {
