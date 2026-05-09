@@ -77,6 +77,13 @@ const CreateVault: React.FC = () => {
   const [neverViewLimit, setNeverViewLimit] = useState(false);
   const [selfDestruct, setSelfDestruct] = useState(false);
   const [downloadAllowed, setDownloadAllowed] = useState(true);
+  // Sync default from user-level security toggle
+  React.useEffect(() => {
+    import("@/lib/pinSecurity").then(({ getSecurity }) => {
+      if (!userData?.uid) return;
+      getSecurity(userData.uid).then(s => { if (s && s.downloadAllowed === false) setDownloadAllowed(false); }).catch(() => {});
+    });
+  }, [userData?.uid]);
   const [neverExpire, setNeverExpire] = useState(false);
   const [expiryValue, setExpiryValue] = useState(24);
   const [expiryUnit, setExpiryUnit] = useState<"minutes" | "hours" | "days">("hours");

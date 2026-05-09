@@ -4,10 +4,12 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { PinProvider } from "@/contexts/PinContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SecurityOverlay from "@/components/SecurityOverlay";
 import MaintenanceGate from "@/components/MaintenanceGate";
 import BlockGate from "@/components/BlockGate";
+import AppLockGate from "@/components/AppLockGate";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -43,8 +45,10 @@ const App = () => (
       <SecurityOverlay />
       <BrowserRouter>
         <AuthProvider>
+          <PinProvider>
           <MaintenanceGate>
           <BlockGate>
+          <AppLockGate>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
@@ -71,8 +75,10 @@ const App = () => (
             <Route path="/sxt-tahir" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </AppLockGate>
           </BlockGate>
           </MaintenanceGate>
+          </PinProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

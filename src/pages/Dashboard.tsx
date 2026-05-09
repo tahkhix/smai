@@ -7,8 +7,10 @@ import OrbitalLoader from "@/components/OrbitalLoader";
 import AnnouncementBanner from "@/components/AnnouncementBanner";
 import AdminMessageInbox from "@/components/AdminMessageInbox";
 import { toast } from "sonner";
-import { Copy, Plus, Gift, LogOut, CreditCard, BarChart3, QrCode, Shield, MessageSquare, Zap, MoreVertical, User, Mail, FileText, Phone, Info, AlertTriangle, ArrowLeft, Clock } from "lucide-react";
+import { Copy, Plus, Gift, LogOut, CreditCard, BarChart3, QrCode, Shield, MessageSquare, Zap, MoreVertical, User, Mail, FileText, Phone, Info, AlertTriangle, ArrowLeft, Clock, KeyRound } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
+import PinModal from "@/components/PinModal";
+import { usePin } from "@/contexts/PinContext";
 
 function usePlanCountdown(planExpiry: any) {
   const [text, setText] = useState("");
@@ -46,6 +48,8 @@ const Dashboard: React.FC = () => {
   const [showInbox, setShowInbox] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [secretMsgEnabled, setSecretMsgEnabled] = useState(true);
+  const [showPin, setShowPin] = useState(false);
+  const { pinEnabled } = usePin();
 
   const isPaidPlan = userData?.planName && !["Free Trial", "No Trial", "Free"].includes(userData.planName);
   const { text: planCountdown, warning: planWarning, expired: planExpired } = usePlanCountdown(isPaidPlan ? (userData as any)?.planExpiry : null);
@@ -106,6 +110,7 @@ const Dashboard: React.FC = () => {
                 <button onClick={() => { navigate("/tutorials"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition">📺 Tutorials</button>
                 <button onClick={() => { navigate("/pricing"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition">Plans</button>
                 <div className="border-t border-white/10" />
+                <button onClick={() => { setShowPin(true); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><KeyRound className="w-3.5 h-3.5 text-emerald-300" /> {pinEnabled ? "Manage PIN" : "Set PIN"}</button>
                 <button onClick={() => { navigate("/privacy"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><Shield className="w-3.5 h-3.5" /> Privacy</button>
                 <button onClick={() => { navigate("/terms"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><FileText className="w-3.5 h-3.5" /> Terms</button>
                 <a href="mailto:secretgpv@gmail.com" className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2 text-white"><Phone className="w-3.5 h-3.5" /> Contract</a>
@@ -239,6 +244,7 @@ const Dashboard: React.FC = () => {
       </div>
 
       {showInbox && <AdminMessageInbox onClose={() => setShowInbox(false)} />}
+      <PinModal open={showPin} onClose={() => setShowPin(false)} />
     </div>
   );
 };
