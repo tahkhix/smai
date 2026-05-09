@@ -142,7 +142,6 @@ const Admin: React.FC = () => {
           await OneSignal.init({
             appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
             allowLocalhostAsSecureOrigin: true,
-            notifyButton: { enable: false },
           });
           (window as any).__osInited = true;
           await OneSignal.Slidedown.promptPush();
