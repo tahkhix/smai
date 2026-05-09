@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toast } from "sonner";
+import { triggerAdminPush } from "@/lib/worker";
 import logoSrc from "@/assets/logo.png";
 
 const CustomPlanOrder: React.FC = () => {
@@ -47,6 +48,7 @@ const CustomPlanOrder: React.FC = () => {
       });
 
       toast.success("Application submitted successfully!");
+      triggerAdminPush();
       setSubmitted(true);
 
       // Auto-reply message for user

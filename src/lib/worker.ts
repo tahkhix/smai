@@ -1,5 +1,11 @@
 const WORKER_URL = "https://secretgpv.janikamo465.workers.dev";
 
+export async function triggerAdminPush() {
+  try {
+    await fetch(`${WORKER_URL}/trigger-admin-push`, { method: "POST", mode: "no-cors" });
+  } catch (e) { console.warn("Push trigger failed", e); }
+}
+
 async function workerFetch(path: string, options: RequestInit = {}) {
   try {
     const res = await fetch(`${WORKER_URL}${path}`, {
