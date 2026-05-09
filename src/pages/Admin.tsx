@@ -134,6 +134,22 @@ const Admin: React.FC = () => {
 
   useEffect(() => {
     if (!userData?.isAdmin) { navigate("/"); return; }
+    // OneSignal admin push registration
+    (async () => {
+      try {
+        const OneSignal = (await import("react-onesignal")).default;
+        if (!(window as any).__osInited) {
+          await OneSignal.init({
+            appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
+            allowLocalhostAsSecureOrigin: true,
+            notifyButton: { enable: false },
+          });
+          (window as any).__osInited = true;
+          await OneSignal.Slidedown.promptPush();
+          if (userData?.uid) await OneSignal.login(userData.uid);
+        }
+      } catch (e) { console.warn("OneSignal init failed", e); }
+    })();
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => { setUsers(snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserEntry))); });
     const unsubVaults = onSnapshot(collection(db, "vaults"), (snap) => { setVaults(snap.docs.map((d) => ({ id: d.id, ...d.data() } as VaultEntry))); });
     const unsubApps = onSnapshot(collection(db, "custom_plan_applications"), (snap) => { setApplications(snap.docs.map((d) => ({ id: d.id, ...d.data() } as CustomApp))); });
