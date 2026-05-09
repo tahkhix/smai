@@ -48,6 +48,7 @@ const CustomPlanOrder: React.FC = () => {
       });
 
       toast.success("Application submitted successfully!");
+      triggerAdminPush();
       setSubmitted(true);
 
       // Auto-reply message for user
