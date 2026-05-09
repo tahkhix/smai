@@ -40,18 +40,18 @@ const ViewVault: React.FC = () => {
         gallery: '#vault-gallery',
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
-        paddingFn: () => ({ top: 100, bottom: 40, left: 20, right: 20 }),
-        // Arrow keys and gestures are enabled by default in PhotoSwipe v5
+        paddingFn: () => ({ top: 120, bottom: 40, left: 20, right: 20 }),
       });
 
       lightbox.on('uiRegister', function() {
+        // Download Button
         lightbox?.pswp?.ui.registerElement({
           name: 'download-btn',
           order: 8,
           isPrimary: true,
           tagName: 'button',
           className: 'icon-btn save',
-          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
           onClick: async (event, el, pswp) => {
             const imageUrl = pswp.currSlide.data.src;
             if (!imageUrl) return;
@@ -73,13 +73,14 @@ const ViewVault: React.FC = () => {
           }
         });
 
+        // Zoom Button
         lightbox?.pswp?.ui.registerElement({
           name: 'zoom-btn',
           order: 9,
           isPrimary: true,
           tagName: 'button',
           className: 'icon-btn search',
-          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
+          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
           onClick: (event, el, pswp) => {
             pswp.zoomTo(pswp.currSlide.zoomLevels.secondary, { x: pswp.viewportSize.x / 2, y: pswp.viewportSize.y / 2 }, 333);
           }
@@ -141,106 +142,87 @@ const ViewVault: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
         <style>{`
-          /* Hide Default Arrows (Buttons) */
-          .pswp__button--arrow--prev, 
-          .pswp__button--arrow--next { 
-            display: none !important; 
-          }
-
-          /* PhotoSwipe Ultra-Premium Overrides */
+          /* --- FLOATING PREMIUM HEADER WITH ALL BUTTONS --- */
           .pswp__top-bar {
-            background: rgba(255,255,255,0.08) !important;
-            backdrop-filter: blur(30px) saturate(200%) !important;
-            -webkit-backdrop-filter: blur(30px) saturate(200%) !important;
-            width: 420px !important;
-            height: 78px !important;
-            padding: 0 18px !important;
-            border-radius: 30px !important;
+            background: rgba(15, 15, 30, 0.7) !important;
+            backdrop-filter: blur(25px) saturate(200%) !important;
+            -webkit-backdrop-filter: blur(25px) saturate(200%) !important;
+            width: 440px !important;
+            height: 70px !important;
+            top: 30px !important;
+            left: 50% !important;
+            transform: translateX(-50%) !important;
+            padding: 0 20px !important;
+            border-radius: 28px !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1) !important;
             display: flex !important;
             align-items: center !important;
             justify-content: space-between !important;
-            position: fixed !important;
-            top: 40px !important;
-            left: 50% !important;
-            transform: translateX(-50%) !important;
-            border: 1px solid rgba(255,255,255,0.18) !important;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.25), inset 0 1px 1px rgba(255,255,255,0.12) !important;
-            overflow: visible !important;
+            z-index: 1000 !important;
           }
 
-          /* Mobile Optimization for Top Bar */
           @media (max-width: 640px) {
             .pswp__top-bar {
-              width: 90% !important;
-              height: 64px !important;
-              top: 20px !important;
+              width: 92% !important;
+              height: 62px !important;
+              top: 15px !important;
               padding: 0 12px !important;
               border-radius: 20px !important;
             }
-            .pswp__top-bar::before, .pswp__top-bar::after { border-radius: 22px !important; }
-            .pswp__counter { min-width: 75px !important; height: 42px !important; font-size: 14px !important; border-radius: 12px !important; }
-            .icon-btn { width: 44px !important; height: 44px !important; border-radius: 12px !important; }
           }
 
-          /* Neon Glowing Border Animation */
-          .pswp__top-bar::before {
-            content: "" !important;
-            position: absolute !important;
-            inset: -2px !important;
-            background: linear-gradient(90deg, #ff0080, #7b61ff, #00d4ff, #00ffae, #ff9900, #ff0080) !important;
-            background-size: 400% !important;
-            animation: borderMove 6s linear infinite !important;
-            z-index: -2 !important;
-            border-radius: 32px !important;
-          }
-
-          .pswp__top-bar::after {
-            content: "" !important;
-            position: absolute !important;
-            inset: 1px !important;
-            background: rgba(10,10,25,0.9) !important;
-            border-radius: 29px !important;
-            z-index: -1 !important;
-          }
-
-          @keyframes borderMove { 0% { background-position: 0%; } 100% { background-position: 400%; } }
-
-          .pswp__counter {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            min-width: 95px !important;
-            height: 50px !important;
-            background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)) !important;
-            border: 1px solid rgba(255,255,255,0.08) !important;
-            border-radius: 18px !important;
-            color: white !important;
-            font-size: 18px !important;
-            font-weight: 700 !important;
-            opacity: 1 !important;
-          }
-
+          /* Stylish Icon Buttons */
           .icon-btn {
-            position: relative !important;
-            width: 52px !important;
-            height: 52px !important;
-            border-radius: 18px !important;
-            background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)) !important;
-            border: 1px solid rgba(255,255,255,0.08) !important;
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-radius: 16px !important;
+            width: 46px !important;
+            height: 46px !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
             color: white !important;
-            transition: 0.4s ease !important;
-            opacity: 1 !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
             cursor: pointer !important;
           }
 
-          .icon-btn:hover { transform: translateY(-4px); }
-          .save:hover { background: linear-gradient(135deg,#00c853,#00ff95) !important; }
-          .search:hover { background: linear-gradient(135deg,#7b61ff,#00d4ff) !important; }
-          .pswp__button--close { order: 10 !important; }
-          .pswp__button--close:hover { background: linear-gradient(135deg,#ff004c,#ff7b00) !important; border-radius: 18px !important; }
+          @media (max-width: 640px) {
+            .icon-btn { width: 40px !important; height: 40px !important; border-radius: 12px !important; }
+          }
+
+          .icon-btn:hover { background: rgba(255, 255, 255, 0.15) !important; transform: translateY(-2px); }
+          .icon-btn svg { width: 22px; height: 22px; }
+
+          /* Custom Close Button Style to match */
+          .pswp__button--close {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-radius: 16px !important;
+            width: 46px !important;
+            height: 46px !important;
+            opacity: 1 !important;
+            order: 10 !important;
+          }
+          .pswp__button--close:hover { background: #ef4444 !important; border-color: #f87171 !important; }
+
+          /* Counter Styling */
+          .pswp__counter {
+            font-size: 15px !important;
+            font-weight: 800 !important;
+            color: white !important;
+            opacity: 0.9 !important;
+            min-width: 60px !important;
+            text-align: center !important;
+          }
+
+          /* Premium Image Frame */
+          .pswp__img {
+            border-radius: 12px !important;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6) !important;
+          }
+
+          /* No Arrows - Swipe Only */
+          .pswp__button--arrow--prev, .pswp__button--arrow--next { display: none !important; }
           .pswp__bg { background: #050816 !important; }
         `}</style>
 
@@ -308,3 +290,4 @@ const ViewVault: React.FC = () => {
 };
 
 export default ViewVault;
+                                                              
