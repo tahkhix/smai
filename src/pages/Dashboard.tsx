@@ -48,6 +48,8 @@ const Dashboard: React.FC = () => {
   const [showInbox, setShowInbox] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [secretMsgEnabled, setSecretMsgEnabled] = useState(true);
+  const [showPin, setShowPin] = useState(false);
+  const { pinEnabled } = usePin();
 
   const isPaidPlan = userData?.planName && !["Free Trial", "No Trial", "Free"].includes(userData.planName);
   const { text: planCountdown, warning: planWarning, expired: planExpired } = usePlanCountdown(isPaidPlan ? (userData as any)?.planExpiry : null);
