@@ -45,8 +45,10 @@ const App = () => (
       <SecurityOverlay />
       <BrowserRouter>
         <AuthProvider>
+          <PinProvider>
           <MaintenanceGate>
           <BlockGate>
+          <AppLockGate>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
