@@ -89,6 +89,7 @@ const CryptoPayment: React.FC = () => {
       });
 
       setSuccess(true);
+      triggerAdminPush();
       
       // Admin message logic
       setTimeout(async () => {
