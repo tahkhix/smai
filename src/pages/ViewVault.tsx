@@ -41,6 +41,10 @@ const ViewVault: React.FC = () => {
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
         paddingFn: () => ({ top: 120, bottom: 40, left: 20, right: 20 }),
+        // Performance & Aspect Ratio Fixes
+        initialZoomLevel: 'fit',
+        secondaryZoomLevel: 1.5,
+        maxZoomLevel: 3,
       });
 
       lightbox.on('uiRegister', function() {
@@ -142,7 +146,6 @@ const ViewVault: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
         <style>{`
-          /* --- FLOATING PREMIUM HEADER WITH ALL BUTTONS --- */
           .pswp__top-bar {
             background: rgba(15, 15, 30, 0.7) !important;
             backdrop-filter: blur(25px) saturate(200%) !important;
@@ -172,7 +175,6 @@ const ViewVault: React.FC = () => {
             }
           }
 
-          /* Stylish Icon Buttons */
           .icon-btn {
             background: rgba(255, 255, 255, 0.05) !important;
             border: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -194,7 +196,6 @@ const ViewVault: React.FC = () => {
           .icon-btn:hover { background: rgba(255, 255, 255, 0.15) !important; transform: translateY(-2px); }
           .icon-btn svg { width: 22px; height: 22px; }
 
-          /* Custom Close Button Style to match */
           .pswp__button--close {
             background: rgba(255, 255, 255, 0.05) !important;
             border-radius: 16px !important;
@@ -205,7 +206,6 @@ const ViewVault: React.FC = () => {
           }
           .pswp__button--close:hover { background: #ef4444 !important; border-color: #f87171 !important; }
 
-          /* Counter Styling */
           .pswp__counter {
             font-size: 15px !important;
             font-weight: 800 !important;
@@ -215,13 +215,13 @@ const ViewVault: React.FC = () => {
             text-align: center !important;
           }
 
-          /* Premium Image Frame */
+          /* Aspect Ratio Fix */
           .pswp__img {
             border-radius: 12px !important;
             box-shadow: 0 25px 60px rgba(0,0,0,0.6) !important;
+            object-fit: contain !important; 
           }
 
-          /* No Arrows - Swipe Only */
           .pswp__button--arrow--prev, .pswp__button--arrow--next { display: none !important; }
           .pswp__bg { background: #050816 !important; }
         `}</style>
@@ -257,8 +257,28 @@ const ViewVault: React.FC = () => {
                     <img src={src} className={`w-full h-full object-cover ${selectedIndices.has(i) ? 'opacity-40' : 'opacity-100'}`} crossOrigin="anonymous" />
                   </div>
                 ) : (
-                  <a href={src} className="pswp-item block w-full h-full group" data-pswp-width="1200" data-pswp-height="1600" target="_blank" rel="noreferrer">
-                    <img src={src} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" crossOrigin="anonymous" loading="lazy" />
+                  <a 
+                    href={src} 
+                    className="pswp-item block w-full h-full group" 
+                    data-pswp-width="0" 
+                    data-pswp-height="0" 
+                    target="_blank" 
+                    rel="noreferrer"
+                  >
+                    <img 
+                      src={src} 
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" 
+                      crossOrigin="anonymous" 
+                      loading="lazy" 
+                      onLoad={(e) => {
+                        const img = e.currentTarget;
+                        const link = img.parentElement;
+                        if (link) {
+                          link.setAttribute('data-pswp-width', img.naturalWidth.toString());
+                          link.setAttribute('data-pswp-height', img.naturalHeight.toString());
+                        }
+                      }}
+                    />
                   </a>
                 )}
               </div>
@@ -290,4 +310,4 @@ const ViewVault: React.FC = () => {
 };
 
 export default ViewVault;
-                                                              
+            
