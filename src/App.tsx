@@ -75,8 +75,10 @@ const App = () => (
             <Route path="/sxt-tahir" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </AppLockGate>
           </BlockGate>
           </MaintenanceGate>
+          </PinProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
