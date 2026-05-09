@@ -110,6 +110,7 @@ const Dashboard: React.FC = () => {
                 <button onClick={() => { navigate("/tutorials"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition">📺 Tutorials</button>
                 <button onClick={() => { navigate("/pricing"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition">Plans</button>
                 <div className="border-t border-white/10" />
+                <button onClick={() => { setShowPin(true); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><KeyRound className="w-3.5 h-3.5 text-emerald-300" /> {pinEnabled ? "Manage PIN" : "Set PIN"}</button>
                 <button onClick={() => { navigate("/privacy"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><Shield className="w-3.5 h-3.5" /> Privacy</button>
                 <button onClick={() => { navigate("/terms"); setShowMenu(false); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2"><FileText className="w-3.5 h-3.5" /> Terms</button>
                 <a href="mailto:secretgpv@gmail.com" className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 transition flex items-center gap-2 text-white"><Phone className="w-3.5 h-3.5" /> Contract</a>
