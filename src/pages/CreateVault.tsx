@@ -7,10 +7,9 @@ import { db } from "@/lib/firebase";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
-import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles, ChevronLeft } from "lucide-react";
+import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles, ChevronLeft, Download, Send } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
 import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
-import { draftStore } from "@/lib/draftStore";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -59,8 +58,7 @@ const CreateVault: React.FC = () => {
   const isFree = useFreePlan();
   const isElite = useElitePlan();
   const navigate = useNavigate();
-  
-  // --- STATES ---
+
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [showAllPreviews, setShowAllPreviews] = useState(false);
   const [pin, setPin] = useState("");
@@ -82,7 +80,6 @@ const CreateVault: React.FC = () => {
 
   if (!userData) return <OrbitalLoader />;
 
-  // --- CREDIT LOGIC ---
   const totalCredits = userData.credits || 0;
   const liveReserved = userData.reservedCredits || 0;
   const availableCredits = Math.max(0, totalCredits - liveReserved + reservedRef.current);
@@ -103,18 +100,17 @@ const CreateVault: React.FC = () => {
     reservedRef.current -= delta;
     try {
       await updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(-delta) });
-    } catch {}
+    } catch { }
   };
 
   useEffect(() => {
     return () => {
       if (reservedRef.current > 0) {
-        updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(-reservedRef.current) }).catch(()=>{});
+        updateDoc(doc(db, "users", userData.uid), { reservedCredits: increment(-reservedRef.current) }).catch(() => { });
       }
     };
   }, [userData.uid]);
 
-  // --- UPLOAD LOGIC ---
   const uploadSingleImage = async (img: ImageUploadState, idx: number, vaultId: string): Promise<ImageUploadState> => {
     const key = `vaults/${vaultId}/${Date.now()}-${Math.random().toString(36).slice(2)}-${img.file.name}`;
     let compressed: File;
@@ -134,14 +130,11 @@ const CreateVault: React.FC = () => {
   const handleFilesSelect = (selectedFiles: File[]) => {
     const limitedSelection = selectedFiles.slice(0, 2000);
     const maxSelectable = availableCredits;
-
     if (limitedSelection.length + images.length > maxSelectable) {
       toast.error(`Limit reached. You have ${maxSelectable} credits left.`);
       return;
     }
-
     reserveCredits(limitedSelection.length);
-
     const newImages: ImageUploadState[] = limitedSelection.map((f) => ({
       file: f,
       status: "uploading" as const,
@@ -149,13 +142,10 @@ const CreateVault: React.FC = () => {
       retries: 0,
       preview: URL.createObjectURL(f),
     }));
-
     const startIndex = images.length;
     setImages((prev) => [...prev, ...newImages]);
-
     const vaultId = sessionStorage.getItem("_pendingVaultId") || crypto.randomUUID().slice(0, 12);
     sessionStorage.setItem("_pendingVaultId", vaultId);
-
     newImages.forEach((img, i) => {
       const globalIdx = startIndex + i;
       uploadSingleImage(img, globalIdx, vaultId).then((result) => {
@@ -181,15 +171,12 @@ const CreateVault: React.FC = () => {
   const handleCreate = async () => {
     if (!pin || !/^\d{4,8}$/.test(pin)) return toast.error("PIN must be 4-8 digits");
     if (!allUploaded) return toast.error("Wait for images to finish uploading");
-    
     setCreating(true);
     try {
       const vaultId = sessionStorage.getItem("_pendingVaultId") || crypto.randomUUID().slice(0, 12);
       const shortCode = generateShortCode();
       const fileKeys = images.filter((i) => i.status === "success").map((i) => i.key);
-
       const effectiveViewLimit = isFree ? 5 : isElite && neverViewLimit ? Number.MAX_SAFE_INTEGER : viewLimit;
-      
       const getExpiryMs = () => {
         switch (expiryUnit) {
           case "minutes": return expiryValue * 60000;
@@ -198,7 +185,6 @@ const CreateVault: React.FC = () => {
         }
       };
       const expiry = isFree ? new Date(Date.now() + 86400000) : neverExpire ? null : new Date(Date.now() + getExpiryMs());
-
       await setDoc(doc(db, "vaults", vaultId), {
         ownerId: userData.uid,
         pin: String(pin),
@@ -214,7 +200,6 @@ const CreateVault: React.FC = () => {
         expiry,
         createdAt: serverTimestamp(),
       });
-
       const releaseAmt = reservedRef.current;
       reservedRef.current = 0;
       await updateDoc(doc(db, "users", userData.uid), {
@@ -222,7 +207,6 @@ const CreateVault: React.FC = () => {
         reservedCredits: increment(-releaseAmt),
         vaultsCreated: increment(1),
       });
-
       sessionStorage.removeItem("_pendingVaultId");
       setCreatedReminderText(reminderText);
       setCreatedShortCode(shortCode);
@@ -235,24 +219,95 @@ const CreateVault: React.FC = () => {
     }
   };
 
+  const handleDownloadQR = () => {
+    const canvas = document.querySelector("canvas");
+    if (canvas) {
+      const url = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `vault-qr-${createdShortCode}.png`;
+      link.click();
+    }
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: 'SecretGPV Vault',
+      text: createdReminderText,
+      url: `https://secretgpv.vercel.app/v/${createdVaultId}`
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        navigator.clipboard.writeText(shareData.url);
+        toast.success("Link copied to clipboard!");
+      }
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
   if (creating) return <OrbitalLoader text="Creating vault..." />;
 
-  // --- RESULT VIEW ---
+  // --- UPDATED RESULT VIEW ---
   if (createdVaultId) {
     return (
-      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
-        <h2 className="text-2xl font-bold text-white mb-2">Vault Created! 🎉</h2>
-        <p className="text-white/50 text-sm mb-4">Share the QR code to give access</p>
-        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
-        <div className="flex gap-3 mt-6">
-          <button onClick={() => navigate(`/v/${createdVaultId}`)} className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition hover:scale-[1.02]" style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}>
-            <Eye className="w-4 h-4" /> View Vault
-          </button>
-          <button onClick={() => { navigator.clipboard.writeText(`https://secretgpv.vercel.app/v/${createdVaultId}`); toast.success("Copied!"); }} className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-white/10 hover:bg-white/20 transition hover:scale-[1.02]">
-            <Copy className="w-4 h-4" /> Copy URL
+      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4 relative overflow-hidden">
+        {/* Decorative Glows */}
+        <div className="absolute top-[-10%] left-[-10%] w-72 h-72 bg-green-500/20 rounded-full blur-[90px] animate-pulse"></div>
+        <div className="absolute bottom-[-10%] right-[-10%] w-72 h-72 bg-blue-500/20 rounded-full blur-[90px] animate-pulse"></div>
+
+        <div className="z-10 flex flex-col items-center gap-6">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-white mb-1">Vault Created! 🎉</h2>
+            <p className="text-white/50 text-sm">Share the QR code to give access</p>
+          </div>
+
+          {/* QR Card Container */}
+          <div className="bg-white/5 backdrop-blur-2xl border border-white/10 p-6 rounded-[30px] shadow-2xl flex flex-col items-center gap-7">
+            <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
+
+            {/* Premium Action Section */}
+            <div className="flex flex-col items-center gap-6 w-full">
+              <button
+                onClick={handleDownloadQR}
+                className="w-full py-4 rounded-[22px] font-bold text-white text-lg transition-all active:scale-95 hover:translate-y-[-4px] relative overflow-hidden group shadow-[0_14px_35px_rgba(34,197,94,0.35)]"
+                style={{ background: "linear-gradient(135deg, #22c55e, #16a34a, #15803d)" }}
+              >
+                <span className="relative z-10 flex items-center justify-center gap-2">
+                  <Download className="w-5 h-5" /> Download
+                </span>
+                <div className="absolute top-0 left-[-120%] w-[80%] h-full bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-[-20deg] transition-all duration-700 group-hover:left-[130%]"></div>
+              </button>
+
+              <div className="flex gap-4">
+                <button 
+                  onClick={() => navigate(`/v/${createdVaultId}`)}
+                  className="w-16 h-16 flex items-center justify-center rounded-[22px] bg-white/10 border border-white/10 backdrop-blur-xl transition-all hover:translate-y-[-6px] hover:scale-105 hover:bg-white/15 text-green-400"
+                >
+                  <Eye className="w-7 h-7" />
+                </button>
+                <button 
+                  onClick={handleShare}
+                  className="w-16 h-16 flex items-center justify-center rounded-[22px] bg-white/10 border border-white/10 backdrop-blur-xl transition-all hover:translate-y-[-6px] hover:scale-105 hover:bg-white/15 text-blue-400"
+                >
+                  <Send className="w-7 h-7" />
+                </button>
+                <button 
+                  onClick={() => { navigator.clipboard.writeText(`https://secretgpv.vercel.app/v/${createdVaultId}`); toast.success("Copied!"); }}
+                  className="w-16 h-16 flex items-center justify-center rounded-[22px] bg-white/10 border border-white/10 backdrop-blur-xl transition-all hover:translate-y-[-6px] hover:scale-105 hover:bg-white/15 text-gray-200"
+                >
+                  <Copy className="w-7 h-7" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button onClick={() => navigate("/dashboard")} className="px-6 py-3 rounded-xl bg-white/5 text-white/50 hover:bg-white/10 transition text-sm">
+            Back to Dashboard
           </button>
         </div>
-        <button onClick={() => navigate("/dashboard")} className="mt-4 px-6 py-3 rounded-xl bg-white/5 text-white/50 hover:bg-white/10 transition text-sm">Back to Dashboard</button>
       </div>
     );
   }
@@ -263,7 +318,7 @@ const CreateVault: React.FC = () => {
         <button onClick={() => navigate("/dashboard")} className="text-white/50 hover:text-white text-sm mb-6 flex items-center gap-1">
           <ChevronLeft className="w-4 h-4" /> Back to Dashboard
         </button>
-        
+
         <h1 className="text-2xl font-bold mb-3">Create New Vault</h1>
 
         {isFree && (
@@ -275,25 +330,24 @@ const CreateVault: React.FC = () => {
           </div>
         )}
 
-        {/* --- UPLOAD COMPONENT --- */}
         <div className="mb-6">
           <label className="block text-sm font-medium mb-2">Photos</label>
-          <label className={`flex flex-col items-center gap-2 p-8 rounded-2xl border-2 border-dashed transition
-            ${availableCredits <= 0 ? "border-red-500/20 bg-red-500/5 cursor-not-allowed opacity-50" : "border-white/20 hover:border-green-500/50 cursor-pointer"}`}>
+          <label className={`flex flex-col items-center gap-2 p-8 rounded-2xl border-2 border-dashed transition  
+        ${availableCredits <= 0 ? "border-red-500/20 bg-red-500/5 cursor-not-allowed opacity-50" : "border-white/20 hover:border-green-500/50 cursor-pointer"}`}>
             <Upload className={`w-8 h-8 ${availableCredits <= 0 ? "text-red-400" : "text-white/40"}`} />
             <span className="text-sm text-white/50 text-center">
               {availableCredits <= 0 ? "No credits left" : "Click to upload photos"}
-              <br/><span className="text-[10px] opacity-40">Max 2,000 photos per vault</span>
+              <br /><span className="text-[10px] opacity-40">Max 2,000 photos per vault</span>
             </span>
             <input type="file" multiple accept="image/*" className="hidden" disabled={availableCredits <= 0}
-                   onChange={(e) => handleFilesSelect(Array.from(e.target.files || []))} />
+              onChange={(e) => handleFilesSelect(Array.from(e.target.files || []))} />
           </label>
 
           {images.length > 0 && (
             <div className="mt-4">
               <div className="flex items-center justify-between mb-2">
-                 <span className="text-[11px] text-white/40">{images.length} photos selected</span>
-                 {images.some(i=>i.status==='uploading') && <Loader2 className="w-3 h-3 animate-spin text-green-400" />}
+                <span className="text-[11px] text-white/40">{images.length} photos selected</span>
+                {images.some(i => i.status === 'uploading') && <Loader2 className="w-3 h-3 animate-spin text-green-400" />}
               </div>
 
               {showAllPreviews ? (
@@ -324,7 +378,7 @@ const CreateVault: React.FC = () => {
                       <img src={images[3].preview} alt="" className="w-full h-full object-cover blur-[2px]" />
                       <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center group-hover:bg-black/60 transition">
                         <span className="text-white font-bold">+{images.length - 3}</span>
-                        <span className="text-[10px] text-white/50 text-center leading-tight">More<br/>Photos</span>
+                        <span className="text-[10px] text-white/50 text-center leading-tight">More<br />Photos</span>
                       </div>
                     </div>
                   )}
@@ -340,7 +394,6 @@ const CreateVault: React.FC = () => {
           )}
         </div>
 
-        {/* --- VAULT SETTINGS (Original UI Restored) --- */}
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2">Vault PIN (4-8 digits)</label>
           <input
@@ -408,7 +461,6 @@ const CreateVault: React.FC = () => {
           <label className="text-sm text-white/70">Allow photo downloads</label>
         </div>
 
-        {/* --- BOTTOM ACTION BAR --- */}
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-[#0f172a]/80 backdrop-blur-md border-t border-white/5">
           <div className="max-w-lg mx-auto">
             {availableCredits === 0 ? (
