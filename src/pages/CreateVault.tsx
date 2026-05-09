@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Upload, X, Copy, Eye, Check, AlertTriangle, Loader2, Lock, Sparkles, ChevronLeft, Share2, Download } from "lucide-react";
 import UpgradeRequiredModal from "@/components/UpgradeRequiredModal";
 import { useFreePlan, useElitePlan } from "@/hooks/useFreePlan";
+import { draftStore } from "@/lib/draftStore";
 
 function generateShortCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -62,8 +63,6 @@ const CreateVault: React.FC = () => {
   const [images, setImages] = useState<ImageUploadState[]>([]);
   const [showAllPreviews, setShowAllPreviews] = useState(false);
   const [pin, setPin] = useState("");
-  
-  // FIX: viewLimit is now a string to allow empty/backspace persistence
   const [viewLimit, setViewLimit] = useState<string>("5"); 
   const [neverViewLimit, setNeverViewLimit] = useState(false);
   const [selfDestruct, setSelfDestruct] = useState(false);
@@ -213,77 +212,64 @@ const CreateVault: React.FC = () => {
 
   if (creating) return <OrbitalLoader text="Creating vault..." />;
 
-  // --- MODERN PREMIUM SUCCESS VIEW ---
+  // --- PREMIUM COMPACT RESULT VIEW ---
   if (createdVaultId) {
     const vaultUrl = `https://secretgpv.vercel.app/v/${createdVaultId}`;
-    
-    const handleDownloadQR = () => {
-      const canvas = document.querySelector("canvas");
-      if (canvas) {
-        const link = document.createElement("a");
-        link.download = `vault-qr-${createdShortCode}.png`;
-        link.href = canvas.toDataURL();
-        link.click();
-      }
-    };
-
     return (
-      <div className="min-h-screen bg-[#0b1120] flex flex-col items-center justify-start px-6 pt-10 overflow-hidden">
-        {/* Success Indicator */}
-        <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 rounded-full px-4 py-1 mb-6">
-           <Check className="w-4 h-4 text-green-400" />
-           <span className="text-xs font-bold text-green-400 uppercase tracking-widest">Success</span>
+      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-start px-4 pt-6 overflow-hidden">
+        {/* Success Header */}
+        <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-1.5 mb-4 animate-fade-in">
+           <Check className="w-3.5 h-3.5 text-green-400" />
+           <span className="text-[11px] font-medium text-white/80">Vault created!</span>
         </div>
 
-        <div className="text-center mb-8">
-           <h2 className="text-3xl font-black text-white tracking-tight leading-none mb-2">Vault Ready</h2>
-           <p className="text-slate-400 text-sm">Your secure vault is live and protected.</p>
+        <div className="text-center mb-4">
+           <h2 className="text-xl font-bold text-white leading-tight">Vault Ready!</h2>
+           <p className="text-white/40 text-[10px]">QR Code and Link generated</p>
         </div>
 
-        {/* QR Card - Slightly Scaled for Focus */}
-        <div className="mb-10 transform scale-105">
+        {/* Compact QR Container */}
+        <div className="transform scale-90 -mt-4">
           <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
         </div>
 
-        {/* PREMIUM ACTION LAYOUT */}
-        <div className="w-full max-w-sm space-y-10">
-          
-          {/* Main Action Button (Matching HTML design) */}
+        {/* Action Bar - Styled as per your screenshots */}
+        <div className="w-full max-w-xs mt-2 space-y-6">
+          {/* Big Height Download Button */}
           <button 
-            onClick={handleDownloadQR}
-            className="w-full py-5 rounded-[50px] text-white font-bold text-xl transition-all active:scale-95 shadow-2xl shadow-green-900/40 border-t border-white/20"
-            style={{ background: "linear-gradient(180deg, #16a34a 0%, #15803d 100%)" }}
+            className="w-full py-5 rounded-[40px] text-white font-bold text-lg transition active:scale-95 shadow-xl shadow-green-500/20"
+            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}
           >
             Download QR
           </button>
 
-          {/* Icon Navigation Row (Matching HTML design) */}
-          <div className="flex items-center justify-between px-6">
-            <button onClick={() => navigate(`/v/${createdVaultId}`)} className="flex flex-col items-center gap-2 transition hover:opacity-70">
-              <div className="text-[#22c55e]">
-                <Eye size={36} strokeWidth={2} />
+          {/* Action Icons Row with Space */}
+          <div className="flex items-center justify-around px-2 pt-2">
+            <button onClick={() => navigate(`/v/${createdVaultId}`)} className="flex flex-col items-center gap-2 group">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-active:bg-green-500/20 group-active:border-green-500/40 transition">
+                <Eye className="w-6 h-6 text-green-400" />
               </div>
+              <span className="text-[10px] text-white/40 font-medium uppercase tracking-wider">View</span>
             </button>
 
-            <button className="flex flex-col items-center gap-2 transition hover:opacity-70">
-              <div className="text-[#818cf8]">
-                <Share2 size={36} strokeWidth={2} />
+            <button onClick={() => { navigator.clipboard.writeText(vaultUrl); toast.success("Copied!"); }} className="flex flex-col items-center gap-2 group">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-active:bg-blue-500/20 group-active:border-blue-500/40 transition">
+                <Copy className="w-6 h-6 text-white/80" />
               </div>
+              <span className="text-[10px] text-white/40 font-medium uppercase tracking-wider">Copy</span>
             </button>
 
-            <button 
-                onClick={() => { navigator.clipboard.writeText(vaultUrl); toast.success("Copied!"); }} 
-                className="flex flex-col items-center gap-2 transition hover:opacity-70"
-            >
-              <div className="bg-white/5 p-2.5 rounded-lg border border-white/10 text-slate-400">
-                <Copy size={28} strokeWidth={2} />
+            <button className="flex flex-col items-center gap-2 group">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-active:bg-purple-500/20 group-active:border-purple-500/40 transition">
+                <Share2 className="w-6 h-6 text-purple-400" />
               </div>
+              <span className="text-[10px] text-white/40 font-medium uppercase tracking-wider">Share</span>
             </button>
           </div>
 
           <div className="pt-4">
-            <button onClick={() => navigate("/dashboard")} className="w-full py-4 text-slate-500 hover:text-white transition text-xs font-bold uppercase tracking-[0.3em]">
-              Close & Exit
+            <button onClick={() => navigate("/dashboard")} className="w-full py-3.5 rounded-xl bg-white/5 border border-white/5 text-white/40 hover:text-white transition text-xs font-medium uppercase tracking-widest">
+              Back to Dashboard
             </button>
           </div>
         </div>
@@ -300,6 +286,7 @@ const CreateVault: React.FC = () => {
         
         <h1 className="text-2xl font-bold mb-4">Create Vault</h1>
 
+        {/* Restore Upload Component */}
         <div className="mb-6">
           <label className={`flex flex-col items-center gap-2 p-8 rounded-2xl border-2 border-dashed transition
             ${availableCredits <= 0 ? "border-red-500/20 bg-red-500/5 opacity-50" : "border-white/20 bg-white/[0.02] hover:border-green-500/50 cursor-pointer"}`}>
@@ -340,6 +327,7 @@ const CreateVault: React.FC = () => {
                  placeholder="4-8 digits" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white outline-none tracking-[0.5em]" />
         </div>
 
+        {/* View Limit Box */}
         <div className={`mb-4 p-4 rounded-xl bg-white/[0.02] border border-white/5 ${isFree ? "opacity-50" : ""}`}>
           <label className="text-sm font-medium mb-3 flex items-center justify-between">
             <span>View Limit</span>
@@ -348,24 +336,16 @@ const CreateVault: React.FC = () => {
           <div className="flex gap-3">
             <input type="range" min="1" max={isFree ? 5 : 30000} value={parseInt(viewLimit) || 1} 
                    onChange={(e) => !isFree && setViewLimit(e.target.value)} disabled={isFree} className="flex-1 accent-green-500" />
-            
-            {/* FIX: viewLimit persistence fix - allows backspace and custom digits */}
-            <input 
-              type="text" 
-              inputMode="numeric" 
-              disabled={isFree} 
-              value={isFree ? "5" : viewLimit}
+            <input type="text" inputMode="numeric" disabled={isFree} value={isFree ? "5" : viewLimit}
               onChange={(e) => {
                 const val = e.target.value.replace(/\D/g, "");
-                if (val === "" || (parseInt(val) >= 0 && parseInt(val) <= 30000)) {
-                    setViewLimit(val);
-                }
+                if (val === "" || (parseInt(val) >= 0 && parseInt(val) <= 30000)) setViewLimit(val);
               }}
-              className="w-20 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-center text-sm outline-none" 
-            />
+              className="w-20 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-center text-sm outline-none" />
           </div>
         </div>
 
+        {/* Expiry & Toggles */}
         <div className="space-y-3 mb-6">
           <div className={`flex items-center gap-3 p-4 rounded-xl bg-white/5 ${isFree ? "opacity-50" : ""}`}>
             <input type="checkbox" checked={!isFree && neverExpire} onChange={(e) => !isFree && setNeverExpire(e.target.checked)} disabled={isFree} className="accent-green-500 w-4 h-4" />
@@ -393,3 +373,4 @@ const CreateVault: React.FC = () => {
 };
 
 export default CreateVault;
+    
