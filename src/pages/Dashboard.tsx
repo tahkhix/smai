@@ -7,8 +7,10 @@ import OrbitalLoader from "@/components/OrbitalLoader";
 import AnnouncementBanner from "@/components/AnnouncementBanner";
 import AdminMessageInbox from "@/components/AdminMessageInbox";
 import { toast } from "sonner";
-import { Copy, Plus, Gift, LogOut, CreditCard, BarChart3, QrCode, Shield, MessageSquare, Zap, MoreVertical, User, Mail, FileText, Phone, Info, AlertTriangle, ArrowLeft, Clock } from "lucide-react";
+import { Copy, Plus, Gift, LogOut, CreditCard, BarChart3, QrCode, Shield, MessageSquare, Zap, MoreVertical, User, Mail, FileText, Phone, Info, AlertTriangle, ArrowLeft, Clock, KeyRound } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
+import PinModal from "@/components/PinModal";
+import { usePin } from "@/contexts/PinContext";
 
 function usePlanCountdown(planExpiry: any) {
   const [text, setText] = useState("");
