@@ -5,6 +5,7 @@ import { addDoc, collection, doc, onSnapshot, serverTimestamp } from "firebase/f
 import { db } from "@/lib/firebase";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { toast } from "sonner";
+import { triggerAdminPush } from "@/lib/worker";
 import { Copy, Upload, CheckCircle, AlertTriangle, Loader2, ShieldCheck, Zap, Building2, UserCheck } from "lucide-react";
 
 const PLAN_USD: Record<string, number> = { Pro: 2, Premium: 6, Elite: 20 };
