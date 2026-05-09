@@ -80,10 +80,10 @@ const CreateVault: React.FC = () => {
   // Sync default from user-level security toggle
   React.useEffect(() => {
     import("@/lib/pinSecurity").then(({ getSecurity }) => {
-      if (!user?.uid) return;
-      getSecurity(user.uid).then(s => { if (s && s.downloadAllowed === false) setDownloadAllowed(false); }).catch(() => {});
+      if (!userData?.uid) return;
+      getSecurity(userData.uid).then(s => { if (s && s.downloadAllowed === false) setDownloadAllowed(false); }).catch(() => {});
     });
-  }, [user?.uid]);
+  }, [userData?.uid]);
   const [neverExpire, setNeverExpire] = useState(false);
   const [expiryValue, setExpiryValue] = useState(24);
   const [expiryUnit, setExpiryUnit] = useState<"minutes" | "hours" | "days">("hours");
