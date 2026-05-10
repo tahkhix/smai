@@ -145,7 +145,7 @@ const Admin: React.FC = () => {
             serviceWorkerPath: "/OneSignalSDKWorker.js",
             serviceWorkerParam: { scope: "/" },
             notifyButton: { enable: false },
-          });
+          } as any);
           (window as any).__osInited = true;
           if (userData?.uid) await OneSignal.login(userData.uid);
         }
