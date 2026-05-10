@@ -142,11 +142,23 @@ const Admin: React.FC = () => {
           await OneSignal.init({
             appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
             allowLocalhostAsSecureOrigin: true,
+            serviceWorkerPath: "/OneSignalSDKWorker.js",
+            serviceWorkerParam: { scope: "/" },
+            notifyButton: { enable: false },
           });
           (window as any).__osInited = true;
-          await OneSignal.Slidedown.promptPush();
           if (userData?.uid) await OneSignal.login(userData.uid);
         }
+        const perm = (window as any).Notification?.permission;
+        if (perm !== "granted" && perm !== "denied") {
+          // Try native first (more reliable on Vercel HTTPS), then Slidedown fallback
+          try { await OneSignal.Notifications.requestPermission(); }
+          catch { try { await OneSignal.Slidedown.promptPush({ force: true }); } catch {} }
+        }
+        (window as any).__osPromptAgain = async () => {
+          try { await OneSignal.Slidedown.promptPush({ force: true }); }
+          catch { try { await OneSignal.Notifications.requestPermission(); } catch {} }
+        };
       } catch (e) { console.warn("OneSignal init failed", e); }
     })();
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => { setUsers(snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserEntry))); });
