@@ -21,16 +21,20 @@ interface VaultData {
 const ViewVault: React.FC = () => {
   const { vaultId } = useParams<{ vaultId: string }>();
   const { user } = useAuth();
-  
+  const navigate = useNavigate();
+
   const [pin, setPin] = useState("");
   const [vaultData, setVaultData] = useState<VaultData | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [zipping, setZipping] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const pinInputRef = useRef<HTMLInputElement>(null);
+
+  const goDashboard = () => navigate(user ? "/dashboard" : "/auth");
 
   useEffect(() => {
     let lightbox: PhotoSwipeLightbox | null = null;
