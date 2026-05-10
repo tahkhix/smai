@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import QRCodeStyling from "qr-code-styling";
 import html2canvas from "html2canvas";
 import confetti from "canvas-confetti";
+import { Eye, Send, Copy, Download } from "lucide-react"; // Icons for new design
 import logoSrc from "@/assets/logo.png";
 
 interface QRCodeCardProps {
@@ -54,7 +55,6 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
 
     qr.append(qrRef.current);
 
-    // Wait for QR to render then mark ready
     setTimeout(() => {
       setQrReady(true);
       const end = Date.now() + 1000;
@@ -100,14 +100,19 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
       try { await navigator.share({ title: "SecretGPV", text: hookText, url: qrUrl }); } catch {}
     } else {
       navigator.clipboard.writeText(`${hookText}\n${qrUrl}`);
+      alert("Link copied to clipboard!");
     }
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(qrUrl);
+    alert("URL copied!");
   };
 
   if (!qrReady) {
     return (
       <div className="flex items-center justify-center py-8">
         <div className="text-center">
-          <div ref={qrRef} className="opacity-0 absolute" />
           <div className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-white/50 text-sm">Generating QR Code...</p>
         </div>
@@ -116,88 +121,88 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
   }
 
   return (
-    <div className="flex items-center justify-center py-8 animate-fade-in">
+    <div className="flex items-center justify-center py-8 animate-fade-in relative">
+      {/* Background Glows from your design */}
+      <div className="absolute w-[320px] h-[320px] rounded-full blur-[90px] opacity-20 bg-[#22c55e] -top-20 -left-20 animate-pulse" />
+      <div className="absolute w-[320px] h-[320px] rounded-full blur-[90px] opacity-20 bg-[#3b82f6] -bottom-20 -right-20 animate-pulse delay-700" />
+
       <div
-        className="p-8 rounded-[35px] text-center text-white"
-        style={{
-          background: "rgba(255,255,255,0.08)",
-          backdropFilter: "blur(25px)",
-          border: "1px solid rgba(255,255,255,0.15)",
-          boxShadow: "0 25px 70px rgba(0,0,0,0.5)",
-        }}
+        className="relative z-10 flex flex-col items-center gap-7 p-[30px] rounded-[30px] bg-white/5 backdrop-blur-[24px] border border-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
       >
         <div
           id="qrExportBox"
           ref={exportRef}
-          style={{
-            background: "#ffffff",
-            padding: "20px",
-            paddingBottom: "50px",
-            borderRadius: "20px",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            overflow: "visible",
-          }}
+          className="bg-white p-5 pb-[50px] rounded-[20px] flex flex-col items-center overflow-visible"
         >
-          {/* Type badge */}
           {type === "message" && (
-            <div style={{ marginBottom: "8px" }}>
-              <span style={{ background: "#22c55e", color: "#fff", padding: "2px 10px", borderRadius: "8px", fontSize: "10px", fontWeight: "bold", letterSpacing: "1px", textTransform: "uppercase" as const }}>SECRET MESSAGE</span>
+            <div className="mb-2">
+              <span className="bg-[#22c55e] text-white px-2.5 py-0.5 rounded-lg text-[10px] font-bold tracking-[1px] uppercase">
+                SECRET MESSAGE
+              </span>
             </div>
           )}
 
-          {/* QR Code */}
-          <div ref={qrRef} className="mb-4 inline-block" style={{ borderRadius: "20px" }} />
+          <div ref={qrRef} className="mb-4 inline-block rounded-[20px]" />
 
-          {/* Reminder */}
-          <div className="mb-3 px-2">
-            <span style={{ fontSize: "14px", color: "#555", fontStyle: "italic", fontWeight: 300, display: "block", maxWidth: "280px", margin: "0 auto", lineHeight: 1.4 }}>
+          <div className="mb-3 px-2 text-center">
+            <span className="text-[14px] text-[#555] italic font-light block max-w-[280px] mx-auto leading-[1.4]">
               "{reminder}"
             </span>
           </div>
 
-          {/* Branding */}
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", fontSize: "10px", fontWeight: "bold", letterSpacing: "2px", textTransform: "uppercase" as const, marginBottom: "12px" }}>
-            <span style={{ color: "#a3a3a3", marginRight: "6px" }}>POWERED BY</span>
-            <span style={{ color: "#22c55e" }}>SECRETGPV {type === "message" ? "MESSAGE" : "VAULT"}</span>
+          <div className="flex justify-center items-center text-[10px] font-bold tracking-[2px] uppercase mb-3">
+            <span className="text-[#a3a3a3] mr-1.5">POWERED BY</span>
+            <span className="text-[#22c55e]">SECRETGPV {type === "message" ? "MESSAGE" : "VAULT"}</span>
           </div>
 
-          {/* Short Code badge - always at bottom, inside export container */}
           {shortCode && (
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <span style={{
-                background: "linear-gradient(135deg, #2563eb, #9333ea)",
-                color: "#fff",
-                padding: "4px 14px",
-                borderRadius: "10px",
-                fontSize: "12px",
-                fontWeight: "bold",
-                letterSpacing: "2px",
-                fontFamily: "monospace",
-                boxShadow: "0 4px 15px rgba(37,99,235,0.3)",
-              }}>
+            <div className="flex justify-center">
+              <span className="bg-gradient-to-br from-[#2563eb] to-[#9333ea] text-white px-3.5 py-1 rounded-[10px] text-[12px] font-bold tracking-[2px] font-mono shadow-[0_4px_15px_rgba(37,99,235,0.3)]">
                 {shortCode}
               </span>
             </div>
           )}
         </div>
 
-        <div className="flex gap-3 mt-6 justify-center">
-          <button
+        {/* --- NEW PREMIUM NAVIGATION --- */}
+        <div className="flex flex-col items-center gap-7 w-full">
+          {/* Download Button */}
+          <button 
             onClick={downloadQR}
-            className="px-8 py-3.5 border-none rounded-[15px] font-bold text-white cursor-pointer transition-all duration-300 hover:-translate-y-1"
-            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", boxShadow: "0 10px 25px rgba(22, 163, 74, 0.3)" }}
+            className="group relative overflow-hidden border-none outline-none cursor-pointer w-[280px] py-[18px] px-5 rounded-[22px] text-[18px] font-semibold tracking-[0.3px] text-white bg-gradient-to-br from-[#22c55e] via-[#16a34a] to-[#15803d] shadow-[0_14px_35px_rgba(34,197,94,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] transition-all duration-350 hover:-translate-y-1 hover:scale-[1.02] hover:shadow-[0_18px_40px_rgba(34,197,94,0.45)] active:scale-95"
           >
-            Download QR
+            <span className="relative z-10 flex items-center justify-center gap-2">
+               Download
+            </span>
+            <div className="absolute top-0 -left-[120%] w-[80%] h-full bg-gradient-to-r from-transparent via-white/35 to-transparent skew-x-[-20deg] transition-all duration-800 group-hover:left-[130%]" />
           </button>
-          <button
-            onClick={handleShare}
-            className="px-6 py-3.5 border-none rounded-[15px] font-bold text-white cursor-pointer transition-all duration-300 hover:-translate-y-1"
-            style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" }}
-          >
-            Share
-          </button>
+
+          {/* Action Icons */}
+          <div className="flex gap-[18px]">
+            {/* View/Preview (Open URL) */}
+            <button 
+              onClick={() => window.open(qrUrl, "_blank")}
+              className="w-16 h-16 flex justify-center items-center rounded-[22px] bg-white/5 border border-white/10 backdrop-blur-md cursor-pointer transition-all duration-350 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_8px_20px_rgba(0,0,0,0.3)] hover:-translate-y-1.5 hover:scale-110 hover:bg-white/10 text-[#22c55e]"
+            >
+              <Eye size={28} />
+            </button>
+
+            {/* Share */}
+            <button 
+              onClick={handleShare}
+              className="w-16 h-16 flex justify-center items-center rounded-[22px] bg-white/5 border border-white/10 backdrop-blur-md cursor-pointer transition-all duration-350 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_8px_20px_rgba(0,0,0,0.3)] hover:-translate-y-1.5 hover:scale-110 hover:bg-white/10 text-[#60a5fa]"
+            >
+              <Send size={28} />
+            </button>
+
+            {/* Copy Link */}
+            <button 
+              onClick={copyToClipboard}
+              className="w-16 h-16 flex justify-center items-center rounded-[22px] bg-white/5 border border-white/10 backdrop-blur-md cursor-pointer transition-all duration-350 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_8px_20px_rgba(0,0,0,0.3)] hover:-translate-y-1.5 hover:scale-110 hover:bg-white/10 text-[#e2e8f0]"
+            >
+              <Copy size={26} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
