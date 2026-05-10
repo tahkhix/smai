@@ -151,6 +151,34 @@ const ViewVault: React.FC = () => {
 
   if (verifying) return <OrbitalLoader text="Authenticating..." />;
 
+  // ============ VAULT NOT FOUND ============
+  if (notFound) {
+    return (
+      <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center px-6 relative overflow-hidden">
+        <div className="absolute inset-[-30%] bg-[radial-gradient(circle_at_30%_30%,#ef4444_0%,transparent_30%),radial-gradient(circle_at_70%_70%,#7b61ff_0%,transparent_30%)] blur-[80px] opacity-15" />
+        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative z-10 w-full max-w-sm rounded-[2.5rem] bg-white/[0.03] border border-white/10 backdrop-blur-3xl p-8 text-center shadow-2xl">
+          <img src={logoSrc} className="w-16 h-16 mx-auto mb-6 drop-shadow-2xl opacity-90" />
+          <div className="w-14 h-14 mx-auto rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4">
+            <ShieldOff className="w-7 h-7 text-red-400" />
+          </div>
+          <h1 className="text-2xl font-black text-white mb-2 tracking-tight">Vault Not Found</h1>
+          <p className="text-sm text-white/50 leading-relaxed mb-8">
+            This vault may have expired, been deleted, or reached its view limit.
+          </p>
+          <div className="flex gap-2.5">
+            <button onClick={() => navigate("/")} className="flex-1 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition">
+              <Home className="w-4 h-4" /> Home
+            </button>
+            <button onClick={goDashboard} className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition shadow-lg shadow-emerald-500/20">
+              <LayoutDashboard className="w-4 h-4" /> Dashboard
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+
   if (unlocked && vaultData) {
     return (
       <div className="min-h-screen bg-[#020617] text-white">
