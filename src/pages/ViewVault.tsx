@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Download, Archive, Loader2, Check } from "lucide-react";
+import { Download, Archive, Loader2, Check, Home, LayoutDashboard, ShieldOff } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
@@ -21,16 +21,20 @@ interface VaultData {
 const ViewVault: React.FC = () => {
   const { vaultId } = useParams<{ vaultId: string }>();
   const { user } = useAuth();
-  
+  const navigate = useNavigate();
+
   const [pin, setPin] = useState("");
   const [vaultData, setVaultData] = useState<VaultData | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [zipping, setZipping] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const pinInputRef = useRef<HTMLInputElement>(null);
+
+  const goDashboard = () => navigate(user ? "/dashboard" : "/auth");
 
   useEffect(() => {
     let lightbox: PhotoSwipeLightbox | null = null;
@@ -111,7 +115,12 @@ const ViewVault: React.FC = () => {
       setVaultData({ images: res.images || [], downloadAllowed: res.downloadAllowed !== false });
       setUnlocked(true);
     } catch (err: any) {
-      toast.error("Verification failed");
+      const msg = String(err?.message || "");
+      if (msg.includes("VAULT_NOT_FOUND") || msg.includes("not found") || msg.includes("Expired") || msg.includes("Self Destruct") || msg.includes("deleted")) {
+        setNotFound(true);
+      } else {
+        toast.error(msg || "Verification failed");
+      }
     } finally { setVerifying(false); }
   };
 
@@ -141,6 +150,34 @@ const ViewVault: React.FC = () => {
   };
 
   if (verifying) return <OrbitalLoader text="Authenticating..." />;
+
+  // ============ VAULT NOT FOUND ============
+  if (notFound) {
+    return (
+      <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center px-6 relative overflow-hidden">
+        <div className="absolute inset-[-30%] bg-[radial-gradient(circle_at_30%_30%,#ef4444_0%,transparent_30%),radial-gradient(circle_at_70%_70%,#7b61ff_0%,transparent_30%)] blur-[80px] opacity-15" />
+        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative z-10 w-full max-w-sm rounded-[2.5rem] bg-white/[0.03] border border-white/10 backdrop-blur-3xl p-8 text-center shadow-2xl">
+          <img src={logoSrc} className="w-16 h-16 mx-auto mb-6 drop-shadow-2xl opacity-90" />
+          <div className="w-14 h-14 mx-auto rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mb-4">
+            <ShieldOff className="w-7 h-7 text-red-400" />
+          </div>
+          <h1 className="text-2xl font-black text-white mb-2 tracking-tight">Vault Not Found</h1>
+          <p className="text-sm text-white/50 leading-relaxed mb-8">
+            This vault may have expired, been deleted, or reached its view limit.
+          </p>
+          <div className="flex gap-2.5">
+            <button onClick={() => navigate("/")} className="flex-1 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition">
+              <Home className="w-4 h-4" /> Home
+            </button>
+            <button onClick={goDashboard} className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition shadow-lg shadow-emerald-500/20">
+              <LayoutDashboard className="w-4 h-4" /> Dashboard
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
 
   if (unlocked && vaultData) {
     return (
@@ -228,9 +265,13 @@ const ViewVault: React.FC = () => {
 
         <div className="max-w-5xl mx-auto px-4 py-8 relative z-10">
           <div className="flex justify-between items-center mb-8 sticky top-0 z-40 bg-[#020617]/90 backdrop-blur-md py-4 border-b border-white/5">
-            <div className="flex items-center gap-2">
-              <Archive size={16} className="text-emerald-500" />
-              <h1 className="text-[10px] font-black tracking-widest uppercase opacity-60">Vault Content</h1>
+            <div className="flex items-center gap-1.5">
+              <button onClick={() => navigate("/")} title="Home" className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 flex items-center justify-center transition active:scale-95">
+                <Home size={14} className="text-white/70" />
+              </button>
+              <button onClick={goDashboard} title="Dashboard" className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 flex items-center justify-center transition active:scale-95">
+                <LayoutDashboard size={14} className="text-white/70" />
+              </button>
             </div>
             <div className="flex gap-2">
               <button disabled={zipping} onClick={() => downloadAsZip()} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black transition-all">
@@ -304,6 +345,14 @@ const ViewVault: React.FC = () => {
           placeholder="••••" autoFocus
         />
         <button onClick={handleVerify} className="w-full py-5 rounded-2xl font-black text-[10px] tracking-[0.2em] uppercase text-black bg-emerald-500 shadow-xl shadow-emerald-500/20 active:scale-95 transition-all">Unlock Archive</button>
+        <div className="flex gap-2.5 mt-5">
+          <button onClick={() => navigate("/")} className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition">
+            <Home className="w-3.5 h-3.5" /> Home
+          </button>
+          <button onClick={goDashboard} className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition">
+            <LayoutDashboard className="w-3.5 h-3.5" /> Dashboard
+          </button>
+        </div>
       </motion.div>
     </div>
   );
