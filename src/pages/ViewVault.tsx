@@ -115,7 +115,12 @@ const ViewVault: React.FC = () => {
       setVaultData({ images: res.images || [], downloadAllowed: res.downloadAllowed !== false });
       setUnlocked(true);
     } catch (err: any) {
-      toast.error("Verification failed");
+      const msg = String(err?.message || "");
+      if (msg.includes("VAULT_NOT_FOUND") || msg.includes("not found") || msg.includes("Expired") || msg.includes("Self Destruct") || msg.includes("deleted")) {
+        setNotFound(true);
+      } else {
+        toast.error(msg || "Verification failed");
+      }
     } finally { setVerifying(false); }
   };
 
