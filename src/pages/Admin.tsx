@@ -134,21 +134,7 @@ const Admin: React.FC = () => {
 
   useEffect(() => {
     if (!userData?.isAdmin) { navigate("/"); return; }
-    // OneSignal admin push registration
-    (async () => {
-      try {
-        const OneSignal = (await import("react-onesignal")).default;
-        if (!(window as any).__osInited) {
-          await OneSignal.init({
-            appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
-            allowLocalhostAsSecureOrigin: true,
-          });
-          (window as any).__osInited = true;
-          await OneSignal.Slidedown.promptPush();
-          if (userData?.uid) await OneSignal.login(userData.uid);
-        }
-      } catch (e) { console.warn("OneSignal init failed", e); }
-    })();
+    
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => { setUsers(snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserEntry))); });
     const unsubVaults = onSnapshot(collection(db, "vaults"), (snap) => { setVaults(snap.docs.map((d) => ({ id: d.id, ...d.data() } as VaultEntry))); });
     const unsubApps = onSnapshot(collection(db, "custom_plan_applications"), (snap) => { setApplications(snap.docs.map((d) => ({ id: d.id, ...d.data() } as CustomApp))); });
@@ -163,7 +149,36 @@ const Admin: React.FC = () => {
       setCryptoOrders(list);
     });
     const unsubBank = onSnapshot(collection(db, "bank_orders"), (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as BankOrder));
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as// OneSignal admin push registration
+(async () => {
+  try {
+    const OneSignal = (await import("react-onesignal")).default;
+    
+    // Sirf aik baar init karein
+    if (!(window as any).__osInited) {
+      await OneSignal.init({
+        appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
+        allowLocalhostAsSecureOrigin: true,
+        notifyButton: { enable: true }, // Ye aik bell icon show karega niche corner mein
+      });
+      (window as any).__osInited = true;
+    }
+
+    // Permission check karein aur phir prompt dikhayein
+    const permission = await OneSignal.Notifications.permission;
+    if (permission !== "granted") {
+      // Slidedown prompt call karein
+      await OneSignal.Slidedown.promptPush();
+    }
+
+    if (userData?.uid) {
+      await OneSignal.login(userData.uid);
+    }
+  } catch (e) {
+    console.warn("OneSignal init failed", e);
+  }
+})();
+ BankOrder));
       list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       setBankOrders(list);
     });
