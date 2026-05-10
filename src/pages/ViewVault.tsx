@@ -345,6 +345,14 @@ const ViewVault: React.FC = () => {
           placeholder="••••" autoFocus
         />
         <button onClick={handleVerify} className="w-full py-5 rounded-2xl font-black text-[10px] tracking-[0.2em] uppercase text-black bg-emerald-500 shadow-xl shadow-emerald-500/20 active:scale-95 transition-all">Unlock Archive</button>
+        <div className="flex gap-2.5 mt-5">
+          <button onClick={() => navigate("/")} className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition">
+            <Home className="w-3.5 h-3.5" /> Home
+          </button>
+          <button onClick={goDashboard} className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition">
+            <LayoutDashboard className="w-3.5 h-3.5" /> Dashboard
+          </button>
+        </div>
       </motion.div>
     </div>
   );
