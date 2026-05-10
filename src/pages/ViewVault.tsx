@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Download, Archive, Loader2, Check } from "lucide-react";
+import { Download, Archive, Loader2, Check, Home, LayoutDashboard, ShieldOff } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
