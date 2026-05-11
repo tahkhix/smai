@@ -210,3 +210,4 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
 };
 
 export default QRCodeCard;
+          
