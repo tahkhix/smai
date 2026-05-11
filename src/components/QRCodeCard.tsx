@@ -26,7 +26,6 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
     : `https://secretgpv.vercel.app/v/${vaultId}`;
 
   useEffect(() => {
-    // We need a small delay to ensure the DOM element with qrRef is rendered
     const timer = setTimeout(() => {
       if (!qrRef.current) return;
       
@@ -58,7 +57,6 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
       qr.append(qrRef.current);
       setQrReady(true);
 
-      // Confetti effect
       const end = Date.now() + 1000;
       (function frame() {
         confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.5 }, colors: ["#22c55e", "#2563eb", "#9333ea"] });
@@ -139,7 +137,6 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           boxShadow: "0 10px 40px rgba(0,0,0,.45)",
         }}
       >
-        {/* Loading Spinner inside the card if not ready */}
         {!qrReady && (
           <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/20 rounded-[35px]">
              <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
@@ -165,7 +162,6 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
             </div>
           )}
 
-          {/* QR CODE CONTAINER - Always present in DOM */}
           <div ref={qrRef} className="mb-4 inline-block bg-white rounded-[20px]" />
 
           <div className="mb-3 px-2">
@@ -189,14 +185,14 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           )}
         </div>
 
-        {/* PREMIUM NAVIGATION */}
         <div className="flex flex-col items-center gap-6 mt-8">
           <button className="download-btn-premium" onClick={downloadQR}>
             Download
           </button>
 
           <div className="flex gap-4">
-            <div className="icon-btn-premium" style={{ color: "#22c55e" }} onClick={() => window.open(qrUrl, "_blank")}>
+            {/* Ab yeh same tab mein redirect karega */}
+            <div className="icon-btn-premium" style={{ color: "#22c55e" }} onClick={() => window.location.href = qrUrl}>
               <Eye size={28} />
             </div>
             <div className="icon-btn-premium" style={{ color: "#60a5fa" }} onClick={handleShare}>
