@@ -189,7 +189,7 @@ const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImag
             <button onClick={() => setShowQR(false)} className="absolute -top-3 -right-3 z-50 bg-white/10 rounded-full p-1">
               <X className="w-5 h-5 text-white" />
             </button>
-            <QRCodeCard vaultId={vault.id} reminderText={vault.reminderText} shortCode={vault.shortCode} />
+            <QRCodeCard vaultId={vault.id} reminderText={vault.reminderText} shortCode={vault.shortCode} isElite={isElite} />
           </div>
         </div>
       )}
