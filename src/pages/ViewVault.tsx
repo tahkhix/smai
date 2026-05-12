@@ -273,13 +273,21 @@ const ViewVault: React.FC = () => {
                 <LayoutDashboard size={14} className="text-white/70" />
               </button>
             </div>
-            <div className="flex gap-2">
-              <button disabled={zipping} onClick={() => downloadAsZip()} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black transition-all">
-                {zipping ? <Loader2 className="animate-spin" size={12}/> : <Download size={12}/>} ZIP ALL
-              </button>
-              <button onClick={() => { setIsSelectMode(!isSelectMode); setSelectedIndices(new Set()); }} className={`px-4 py-2 rounded-xl text-[9px] font-black border transition-all ${isSelectMode ? 'bg-emerald-500 border-emerald-400' : 'bg-white/5 border-white/10'}`}>
-                {isSelectMode ? 'CANCEL' : 'SELECT'}
-              </button>
+            <div className="flex gap-2 items-center">
+              {vaultData.downloadAllowed ? (
+                <>
+                  <button disabled={zipping} onClick={() => downloadAsZip()} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black transition-all">
+                    {zipping ? <Loader2 className="animate-spin" size={12}/> : <Download size={12}/>} ZIP ALL
+                  </button>
+                  <button onClick={() => { setIsSelectMode(!isSelectMode); setSelectedIndices(new Set()); }} className={`px-4 py-2 rounded-xl text-[9px] font-black border transition-all ${isSelectMode ? 'bg-emerald-500 border-emerald-400' : 'bg-white/5 border-white/10'}`}>
+                    {isSelectMode ? 'CANCEL' : 'SELECT'}
+                  </button>
+                </>
+              ) : (
+                <span className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-[9px] font-black text-yellow-300 tracking-wider">
+                  <ShieldOff size={11} /> DOWNLOADS DISABLED
+                </span>
+              )}
             </div>
           </div>
 
