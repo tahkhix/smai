@@ -194,7 +194,9 @@ const Admin: React.FC = () => {
         (window as any).__osPromptAgain = async () => {
           try { await OneSignal.Slidedown.promptPush({ force: true }); }
           catch { try { await OneSignal.Notifications.requestPermission(); } catch {} }
+          refreshNotifPerm();
         };
+        refreshNotifPerm();
       } catch (e) { console.warn("OneSignal init failed", e); }
     })();
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => { setUsers(snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserEntry))); });
