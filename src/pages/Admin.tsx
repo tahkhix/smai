@@ -492,6 +492,37 @@ const Admin: React.FC = () => {
 
         {tab === "stats" && (
           <div className="space-y-6">
+            {/* Push notifications status */}
+            <div className={`rounded-3xl p-5 border backdrop-blur-xl flex items-center justify-between gap-4 flex-wrap ${
+              notifPerm === "granted" ? "border-emerald-400/30 bg-emerald-500/10" :
+              notifPerm === "denied" ? "border-red-400/30 bg-red-500/10" :
+              "border-yellow-400/30 bg-yellow-500/10"
+            }`}>
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
+                  <Megaphone className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">Admin Push Notifications</p>
+                  <p className="text-xs text-white/60">
+                    {notifPerm === "granted" && "Enabled — instant alerts when users apply."}
+                    {notifPerm === "denied" && "Blocked — enable notifications in your browser site settings."}
+                    {notifPerm === "default" && "Not enabled yet — click to receive instant alerts."}
+                    {notifPerm === "unsupported" && "Not supported in this browser."}
+                  </p>
+                </div>
+              </div>
+              {notifPerm !== "granted" && notifPerm !== "unsupported" && (
+                <button
+                  onClick={enablePush}
+                  disabled={pushEnabling}
+                  className="px-4 py-2 rounded-xl bg-white text-black text-sm font-semibold hover:bg-white/90 disabled:opacity-50 transition"
+                >
+                  {pushEnabling ? "Enabling..." : "Enable Notifications"}
+                </button>
+              )}
+            </div>
+
             {/* VIP Payment cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
