@@ -65,15 +65,18 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
       setQrReady(true);
 
       const end = Date.now() + 1000;
+      const confettiColors = isElite
+        ? ["#fde68a", "#f59e0b", "#b45309", "#facc15"]
+        : ["#22c55e", "#2563eb", "#9333ea"];
       (function frame() {
-        confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.5 }, colors: ["#22c55e", "#2563eb", "#9333ea"] });
-        confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1, y: 0.5 }, colors: ["#22c55e", "#2563eb", "#9333ea"] });
+        confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.5 }, colors: confettiColors });
+        confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1, y: 0.5 }, colors: confettiColors });
         if (Date.now() < end) requestAnimationFrame(frame);
       })();
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [vaultId, qrUrl]);
+  }, [vaultId, qrUrl, isElite]);
 
   const downloadQR = async () => {
     if (!exportRef.current) return;
