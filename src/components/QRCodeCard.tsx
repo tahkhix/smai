@@ -26,51 +26,51 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
     : `https://secretgpv.vercel.app/v/${vaultId}`;
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!qrRef.current) return;
-      
-      qrRef.current.innerHTML = "";
-      
-      const qr = new QRCodeStyling({
-        width: 300,
-        height: 300,
-        type: "canvas",
-        data: qrUrl,
-        image: logoSrc,
-        dotsOptions: {
-          type: "dots",
-          gradient: {
-            type: "radial",
-            colorStops: [
-              { offset: 0, color: "#2563eb" },
-              { offset: 0.5, color: "#9333ea" },
-              { offset: 1, color: "#22c55e" },
-            ],
-          },
+    if (!qrRef.current) return;
+    qrRef.current.innerHTML = "";
+    setQrReady(false);
+
+    const qr = new QRCodeStyling({
+      width: 300,
+      height: 300,
+      type: "canvas",
+      data: qrUrl,
+      image: logoSrc,
+      dotsOptions: {
+        type: "dots",
+        gradient: {
+          type: "radial",
+          colorStops: [
+            { offset: 0, color: "#ffffff" }, // UI Transparent look ke liye dots white
+            { offset: 1, color: "#22c55e" },
+          ],
         },
-        cornersSquareOptions: { type: "extra-rounded", color: "#16a34a" },
-        cornersDotOptions: { type: "dot", color: "#16a34a" },
-        backgroundOptions: { color: "#ffffff" },
-        imageOptions: { crossOrigin: "anonymous", margin: 10, imageSize: 0.3 },
-      });
+      },
+      cornersSquareOptions: { type: "extra-rounded", color: "#16a34a" },
+      cornersDotOptions: { type: "dot", color: "#ffffff" },
+      backgroundOptions: { color: "transparent" }, // UI mein transparent
+      imageOptions: { crossOrigin: "anonymous", margin: 10, imageSize: 0.3 },
+    });
 
-      qr.append(qrRef.current);
+    qr.append(qrRef.current);
+
+    setTimeout(() => {
       setQrReady(true);
-
       const end = Date.now() + 1000;
       (function frame() {
         confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.5 }, colors: ["#22c55e", "#2563eb", "#9333ea"] });
         confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1, y: 0.5 }, colors: ["#22c55e", "#2563eb", "#9333ea"] });
         if (Date.now() < end) requestAnimationFrame(frame);
       })();
-    }, 100);
-
-    return () => clearTimeout(timer);
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.4 }, colors: ["#ffffff", "#22c55e", "#ffd700"] });
+    }, 300);
   }, [vaultId, qrUrl]);
 
   const downloadQR = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (!exportRef.current) return;
+    
+    // Download ke waqt white background container pick karne ke liye html2canvas logic
     try {
       const canvas = await html2canvas(exportRef.current, {
         backgroundColor: "#ffffff",
@@ -96,20 +96,31 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
     }
   };
 
-  // --- FIX: Eye button click handler with navigation cleanup ---
   const handleView = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    // Redirecting directly without re-triggering component logic
     window.location.assign(qrUrl);
   };
 
+  // --- ORIGINAL LOADING LOGIC RESTORED ---
+  if (!qrReady) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="text-center">
+          <div ref={qrRef} className="opacity-0 absolute" />
+          <div className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-white/50 text-sm">Generating QR Code...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center justify-center py-8 animate-fade-in relative min-h-[600px]">
+    <div className="flex items-center justify-center py-8 animate-fade-in relative">
       <style>{`
         .glow-bg { position:absolute; width:320px; height:320px; border-radius:50%; filter:blur(90px); opacity:.22; pointer-events:none; z-index:0; }
-        .glow1 { background:#22c55e; top:0; left:0; }
-        .glow2 { background:#3b82f6; bottom:0; right:0; }
+        .glow1 { background:#22c55e; top:-120px; left:-80px; }
+        .glow2 { background:#3b82f6; bottom:-120px; right:-80px; }
         
         .download-btn-premium {
           position:relative; overflow:hidden; border:none; cursor:pointer; width:280px; padding:18px 20px;
@@ -144,70 +155,64 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           background: "rgba(255,255,255,0.05)",
           backdropFilter: "blur(24px)",
           border: "1px solid rgba(255,255,255,0.08)",
-          boxShadow: "0 10px 40px rgba(0,0,0,.45)",
+          boxShadow: "0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05)",
         }}
       >
-        {!qrReady && (
-          <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/20 rounded-[35px]">
-             <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        )}
-
-        <div
-          id="qrExportBox"
+        {/* HIDDEN EXPORT BOX (For White Download) */}
+        <div 
           ref={exportRef}
-          style={{
-            background: "#ffffff",
-            padding: "20px",
-            paddingBottom: "40px",
-            borderRadius: "20px",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
+          style={{ 
+            position: 'absolute', left: '-9999px', background: '#ffffff', 
+            padding: '20px', paddingBottom: '40px', borderRadius: '20px',
+            display: 'flex', flexDirection: 'column', alignItems: 'center' 
           }}
         >
+           {/* html2canvas iss div ko scan karega */}
+           <div style={{ background: '#ffffff', padding: '10px' }}>
+              {/* QR will be captured here */}
+              <div dangerouslySetInnerHTML={{ __html: qrRef.current?.innerHTML || "" }} />
+           </div>
+           <p style={{ color: '#000', marginTop: '10px' }}>{reminder}</p>
+        </div>
+
+        {/* --- MAIN UI (Transparent QR) --- */}
+        <div className="mb-4">
           {type === "message" && (
-            <div className="mb-2">
-              <span style={{ background: "#22c55e", color: "#fff", padding: "2px 10px", borderRadius: "8px", fontSize: "10px", fontWeight: "bold", textTransform: "uppercase" }}>SECRET MESSAGE</span>
+            <div className="mb-6">
+              <span className="bg-[#22c55e] text-white px-3 py-1 rounded-lg text-[10px] font-bold tracking-widest uppercase">
+                SECRET MESSAGE
+              </span>
             </div>
           )}
 
-          <div ref={qrRef} className="mb-4 inline-block bg-white rounded-[20px]" />
+          <div 
+            ref={qrRef} 
+            className="mb-4 inline-block p-4 rounded-[30px]" 
+            style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)" }} 
+          />
 
           <div className="mb-3 px-2">
-            <p style={{ fontSize: "14px", color: "#555", fontStyle: "italic", maxWidth: "280px", margin: "0 auto", lineHeight: 1.4 }}>
+            <span className="text-[14px] text-white/80 italic font-light block max-w-[280px] mx-auto leading-relaxed">
               "{reminder}"
-            </p>
-          </div>
-
-          <div className="flex justify-center items-center text-[10px] font-bold tracking-[2px] uppercase mb-3">
-            <span style={{ color: "#a3a3a3", marginRight: "6px" }}>POWERED BY</span>
-            <span style={{ color: "#22c55e" }}>SECRETGPV</span>
-          </div>
-
-          {shortCode && (
-            <span style={{
-              background: "linear-gradient(135deg, #2563eb, #9333ea)",
-              color: "#fff", padding: "4px 14px", borderRadius: "10px", fontSize: "12px", fontWeight: "bold", fontFamily: "monospace"
-            }}>
-              {shortCode}
             </span>
-          )}
+          </div>
         </div>
 
-        <div className="flex flex-col items-center gap-6 mt-8">
+        {/* --- PREMIUM NAVIGATION --- */}
+        <div className="flex flex-col items-center gap-[28px] mt-7">
           <button className="download-btn-premium" onClick={downloadQR}>
             Download
           </button>
 
-          <div className="flex gap-4">
-            {/* Smooth Navigation without Jhatka */}
+          <div className="flex gap-[18px]">
             <div className="icon-btn-premium" style={{ color: "#22c55e" }} onClick={handleView}>
               <Eye size={28} />
             </div>
+
             <div className="icon-btn-premium" style={{ color: "#60a5fa" }} onClick={handleShare}>
               <Send size={28} />
             </div>
+
             <div className="icon-btn-premium" style={{ color: "#e2e8f0" }} onClick={() => { navigator.clipboard.writeText(qrUrl); alert("Copied!"); }}>
               <Copy size={26} />
             </div>
@@ -219,4 +224,3 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
 };
 
 export default QRCodeCard;
-                                       
