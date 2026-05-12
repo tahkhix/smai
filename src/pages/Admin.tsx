@@ -132,6 +132,42 @@ const Admin: React.FC = () => {
   const [tVideoUr, setTVideoUr] = useState("");
   const [tSaving, setTSaving] = useState(false);
 
+  // Push notifications status
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | "unsupported">(
+    typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"
+  );
+  const [pushEnabling, setPushEnabling] = useState(false);
+  const refreshNotifPerm = () => {
+    if (typeof window !== "undefined" && "Notification" in window) setNotifPerm(Notification.permission);
+  };
+  const enablePush = async () => {
+    setPushEnabling(true);
+    try {
+      const OneSignal = (await import("react-onesignal")).default;
+      if (!(window as any).__osInited) {
+        await OneSignal.init({
+          appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
+          allowLocalhostAsSecureOrigin: true,
+          serviceWorkerPath: "/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/" },
+          notifyButton: { enable: false },
+        } as any);
+        (window as any).__osInited = true;
+        if (userData?.uid) await OneSignal.login(userData.uid);
+      }
+      try { await OneSignal.Notifications.requestPermission(); }
+      catch { try { await OneSignal.Slidedown.promptPush({ force: true }); } catch {} }
+      refreshNotifPerm();
+      if (typeof window !== "undefined" && Notification.permission === "granted") {
+        toast.success("Push notifications enabled!");
+      } else if (Notification.permission === "denied") {
+        toast.error("Blocked. Enable notifications in your browser settings.");
+      }
+    } catch (e) {
+      console.warn(e); toast.error("Failed to enable push");
+    } finally { setPushEnabling(false); }
+  };
+
   useEffect(() => {
     if (!userData?.isAdmin) { navigate("/"); return; }
     // OneSignal admin push registration
