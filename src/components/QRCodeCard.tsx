@@ -42,16 +42,22 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           type: "dots",
           gradient: {
             type: "radial",
-            colorStops: [
-              { offset: 0, color: "#2563eb" },
-              { offset: 0.5, color: "#9333ea" },
-              { offset: 1, color: "#22c55e" },
-            ],
+            colorStops: isElite
+              ? [
+                  { offset: 0, color: "#fde68a" },
+                  { offset: 0.5, color: "#f59e0b" },
+                  { offset: 1, color: "#b45309" },
+                ]
+              : [
+                  { offset: 0, color: "#2563eb" },
+                  { offset: 0.5, color: "#9333ea" },
+                  { offset: 1, color: "#22c55e" },
+                ],
           },
         },
-        cornersSquareOptions: { type: "extra-rounded", color: "#16a34a" },
-        cornersDotOptions: { type: "dot", color: "#16a34a" },
-        backgroundOptions: { color: "#ffffff" },
+        cornersSquareOptions: { type: "extra-rounded", color: isElite ? "#b45309" : "#16a34a" },
+        cornersDotOptions: { type: "dot", color: isElite ? "#d97706" : "#16a34a" },
+        backgroundOptions: { color: isElite ? "#fffbeb" : "#ffffff" },
         imageOptions: { crossOrigin: "anonymous", margin: 10, imageSize: 0.3 },
       });
 
