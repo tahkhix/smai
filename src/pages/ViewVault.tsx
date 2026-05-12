@@ -319,6 +319,9 @@ const ViewVault: React.FC = () => {
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" 
                       crossOrigin="anonymous" 
                       loading="lazy" 
+                      draggable={vaultData.downloadAllowed}
+                      onContextMenu={(e) => { if (!vaultData.downloadAllowed) e.preventDefault(); }}
+                      style={!vaultData.downloadAllowed ? { WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' } as React.CSSProperties : undefined}
                       onLoad={(e) => {
                         const img = e.currentTarget;
                         const link = img.parentElement;
