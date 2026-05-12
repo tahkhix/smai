@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { uploadToR2, deleteFromR2, verifyVault } from "@/lib/worker";
+import { uploadToR2, deleteFromR2, verifyVault, destroyVault } from "@/lib/worker";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import QRCodeCard from "@/components/QRCodeCard";
 import { toast } from "sonner";
@@ -558,11 +558,36 @@ const MyVaults: React.FC = () => {
   useEffect(() => {
     if (!userData?.uid) return;
     const q = query(collection(db, "vaults"), where("ownerId", "==", userData.uid));
+    const destroyed = new Set<string>();
     const unsub = onSnapshot(q, (snap) => {
+      const now = Date.now();
       const all = snap.docs
         .map((d) => ({ id: d.id, ...d.data() } as Vault))
-        .filter((v) => v.status !== "deleted");
-      setVaults(all);
+        .filter((v) => v.status !== "deleted" && v.status !== "destroyed");
+
+      // Auto-destroy: expired OR view-limit reached. Fire-and-forget to worker
+      // which deletes Firestore doc + R2 files. Vault auto-disappears via snapshot.
+      all.forEach((v) => {
+        if (destroyed.has(v.id)) return;
+        const exp = getExpiryDate(v.expiry);
+        const isExpired = !!(exp && exp.getTime() <= now);
+        const isUnlimited = v.unlimitedViews || v.viewLimit >= Number.MAX_SAFE_INTEGER;
+        const limitReached = v.selfDestruct && !isUnlimited && v.viewCount >= v.viewLimit;
+        if (isExpired || limitReached) {
+          destroyed.add(v.id);
+          destroyVault(v.id);
+        }
+      });
+
+      // Hide expired / destructed vaults from "My Vaults" immediately
+      const visible = all.filter((v) => {
+        const exp = getExpiryDate(v.expiry);
+        const isExpired = !!(exp && exp.getTime() <= now);
+        const isUnlimited = v.unlimitedViews || v.viewLimit >= Number.MAX_SAFE_INTEGER;
+        const limitReached = v.selfDestruct && !isUnlimited && v.viewCount >= v.viewLimit;
+        return !isExpired && !limitReached;
+      });
+      setVaults(visible);
       setLoading(false);
     }, () => setLoading(false));
     return () => unsub();

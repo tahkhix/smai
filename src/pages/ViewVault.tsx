@@ -45,42 +45,42 @@ const ViewVault: React.FC = () => {
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
         paddingFn: () => ({ top: 120, bottom: 40, left: 20, right: 20 }),
-        // Performance & Aspect Ratio Fixes
         initialZoomLevel: 'fit',
         secondaryZoomLevel: 1.5,
         maxZoomLevel: 3,
       });
 
       lightbox.on('uiRegister', function() {
-        // Download Button
-        lightbox?.pswp?.ui.registerElement({
-          name: 'download-btn',
-          order: 8,
-          isButton: true,
-          tagName: 'button',
-          className: 'icon-btn save',
-          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-          onClick: async (event, el, pswp) => {
-            const imageUrl = pswp.currSlide.data.src;
-            if (!imageUrl) return;
-            try {
-              const response = await fetch(imageUrl);
-              const blob = await response.blob();
-              const url = window.URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `SecretGPV_${Date.now()}.jpg`;
-              document.body.appendChild(a);
-              a.click();
-              window.URL.revokeObjectURL(url);
-              document.body.removeChild(a);
-              toast.success("Saved to device");
-            } catch (err) {
-              window.open(imageUrl, '_blank');
+        // Download Button — ONLY if owner allows downloads
+        if (vaultData.downloadAllowed) {
+          lightbox?.pswp?.ui.registerElement({
+            name: 'download-btn',
+            order: 8,
+            isButton: true,
+            tagName: 'button',
+            className: 'icon-btn save',
+            html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            onClick: async (event, el, pswp) => {
+              const imageUrl = pswp.currSlide.data.src;
+              if (!imageUrl) return;
+              try {
+                const response = await fetch(imageUrl);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `SecretGPV_${Date.now()}.jpg`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                toast.success("Saved to device");
+              } catch (err) {
+                window.open(imageUrl, '_blank');
+              }
             }
-          }
-        });
-
+          });
+        }
         // Zoom Button
         lightbox?.pswp?.ui.registerElement({
           name: 'zoom-btn',
@@ -126,6 +126,7 @@ const ViewVault: React.FC = () => {
 
   const downloadAsZip = async (indicesToDownload?: number[]) => {
     if (!vaultData) return;
+    if (!vaultData.downloadAllowed) { toast.error("Downloads disabled by vault owner"); return; }
     setZipping(true);
     const zip = new JSZip();
     const toastId = toast.loading("Creating secure ZIP...");
@@ -273,13 +274,21 @@ const ViewVault: React.FC = () => {
                 <LayoutDashboard size={14} className="text-white/70" />
               </button>
             </div>
-            <div className="flex gap-2">
-              <button disabled={zipping} onClick={() => downloadAsZip()} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black transition-all">
-                {zipping ? <Loader2 className="animate-spin" size={12}/> : <Download size={12}/>} ZIP ALL
-              </button>
-              <button onClick={() => { setIsSelectMode(!isSelectMode); setSelectedIndices(new Set()); }} className={`px-4 py-2 rounded-xl text-[9px] font-black border transition-all ${isSelectMode ? 'bg-emerald-500 border-emerald-400' : 'bg-white/5 border-white/10'}`}>
-                {isSelectMode ? 'CANCEL' : 'SELECT'}
-              </button>
+            <div className="flex gap-2 items-center">
+              {vaultData.downloadAllowed ? (
+                <>
+                  <button disabled={zipping} onClick={() => downloadAsZip()} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black transition-all">
+                    {zipping ? <Loader2 className="animate-spin" size={12}/> : <Download size={12}/>} ZIP ALL
+                  </button>
+                  <button onClick={() => { setIsSelectMode(!isSelectMode); setSelectedIndices(new Set()); }} className={`px-4 py-2 rounded-xl text-[9px] font-black border transition-all ${isSelectMode ? 'bg-emerald-500 border-emerald-400' : 'bg-white/5 border-white/10'}`}>
+                    {isSelectMode ? 'CANCEL' : 'SELECT'}
+                  </button>
+                </>
+              ) : (
+                <span className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-[9px] font-black text-yellow-300 tracking-wider">
+                  <ShieldOff size={11} /> DOWNLOADS DISABLED
+                </span>
+              )}
             </div>
           </div>
 
@@ -311,6 +320,9 @@ const ViewVault: React.FC = () => {
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out" 
                       crossOrigin="anonymous" 
                       loading="lazy" 
+                      draggable={vaultData.downloadAllowed}
+                      onContextMenu={(e) => { if (!vaultData.downloadAllowed) e.preventDefault(); }}
+                      style={!vaultData.downloadAllowed ? { WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' } as React.CSSProperties : undefined}
                       onLoad={(e) => {
                         const img = e.currentTarget;
                         const link = img.parentElement;
