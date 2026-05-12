@@ -10,9 +10,10 @@ interface QRCodeCardProps {
   reminderText?: string;
   type?: "vault" | "message";
   shortCode?: string;
+  isElite?: boolean;
 }
 
-const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "vault", shortCode }) => {
+const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "vault", shortCode, isElite = false }) => {
   const qrRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const [qrReady, setQrReady] = useState(false);
