@@ -266,7 +266,7 @@ const CreateVault: React.FC = () => {
       <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
         <h2 className="text-2xl font-bold text-white mb-2">Vault Created! 🎉</h2>
         <p className="text-white/50 text-sm mb-4">Share the QR code to give access</p>
-        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
+        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} isElite={isElite} />
         <div className="flex gap-3 mt-6">
           <button
             onClick={() => navigate(`/v/${createdVaultId}`)}

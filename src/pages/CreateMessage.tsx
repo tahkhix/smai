@@ -226,7 +226,7 @@ const CreateVault: React.FC = () => {
            <p className="text-white/40 text-sm">QR Code and Link generated</p>
         </div>
 
-        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} />
+        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} isElite={isElite} />
 
         {/* Premium Button Grid - No Scrolling Needed */}
         <div className="w-full max-w-sm mt-8 space-y-3">

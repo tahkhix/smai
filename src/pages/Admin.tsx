@@ -132,6 +132,42 @@ const Admin: React.FC = () => {
   const [tVideoUr, setTVideoUr] = useState("");
   const [tSaving, setTSaving] = useState(false);
 
+  // Push notifications status
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | "unsupported">(
+    typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"
+  );
+  const [pushEnabling, setPushEnabling] = useState(false);
+  const refreshNotifPerm = () => {
+    if (typeof window !== "undefined" && "Notification" in window) setNotifPerm(Notification.permission);
+  };
+  const enablePush = async () => {
+    setPushEnabling(true);
+    try {
+      const OneSignal = (await import("react-onesignal")).default;
+      if (!(window as any).__osInited) {
+        await OneSignal.init({
+          appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
+          allowLocalhostAsSecureOrigin: true,
+          serviceWorkerPath: "/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/" },
+          notifyButton: { enable: false },
+        } as any);
+        (window as any).__osInited = true;
+        if (userData?.uid) await OneSignal.login(userData.uid);
+      }
+      try { await OneSignal.Notifications.requestPermission(); }
+      catch { try { await OneSignal.Slidedown.promptPush({ force: true }); } catch {} }
+      refreshNotifPerm();
+      if (typeof window !== "undefined" && Notification.permission === "granted") {
+        toast.success("Push notifications enabled!");
+      } else if (Notification.permission === "denied") {
+        toast.error("Blocked. Enable notifications in your browser settings.");
+      }
+    } catch (e) {
+      console.warn(e); toast.error("Failed to enable push");
+    } finally { setPushEnabling(false); }
+  };
+
   useEffect(() => {
     if (!userData?.isAdmin) { navigate("/"); return; }
     // OneSignal admin push registration
@@ -158,7 +194,9 @@ const Admin: React.FC = () => {
         (window as any).__osPromptAgain = async () => {
           try { await OneSignal.Slidedown.promptPush({ force: true }); }
           catch { try { await OneSignal.Notifications.requestPermission(); } catch {} }
+          refreshNotifPerm();
         };
+        refreshNotifPerm();
       } catch (e) { console.warn("OneSignal init failed", e); }
     })();
     const unsubUsers = onSnapshot(collection(db, "users"), (snap) => { setUsers(snap.docs.map((d) => ({ uid: d.id, ...d.data() } as UserEntry))); });
@@ -456,6 +494,37 @@ const Admin: React.FC = () => {
 
         {tab === "stats" && (
           <div className="space-y-6">
+            {/* Push notifications status */}
+            <div className={`rounded-3xl p-5 border backdrop-blur-xl flex items-center justify-between gap-4 flex-wrap ${
+              notifPerm === "granted" ? "border-emerald-400/30 bg-emerald-500/10" :
+              notifPerm === "denied" ? "border-red-400/30 bg-red-500/10" :
+              "border-yellow-400/30 bg-yellow-500/10"
+            }`}>
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
+                  <Megaphone className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">Admin Push Notifications</p>
+                  <p className="text-xs text-white/60">
+                    {notifPerm === "granted" && "Enabled — instant alerts when users apply."}
+                    {notifPerm === "denied" && "Blocked — enable notifications in your browser site settings."}
+                    {notifPerm === "default" && "Not enabled yet — click to receive instant alerts."}
+                    {notifPerm === "unsupported" && "Not supported in this browser."}
+                  </p>
+                </div>
+              </div>
+              {notifPerm !== "granted" && notifPerm !== "unsupported" && (
+                <button
+                  onClick={enablePush}
+                  disabled={pushEnabling}
+                  className="px-4 py-2 rounded-xl bg-white text-black text-sm font-semibold hover:bg-white/90 disabled:opacity-50 transition"
+                >
+                  {pushEnabling ? "Enabling..." : "Enable Notifications"}
+                </button>
+              )}
+            </div>
+
             {/* VIP Payment cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[

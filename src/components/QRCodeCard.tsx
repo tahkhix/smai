@@ -10,9 +10,10 @@ interface QRCodeCardProps {
   reminderText?: string;
   type?: "vault" | "message";
   shortCode?: string;
+  isElite?: boolean;
 }
 
-const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "vault", shortCode }) => {
+const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "vault", shortCode, isElite = false }) => {
   const qrRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const [qrReady, setQrReady] = useState(false);
@@ -41,16 +42,22 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           type: "dots",
           gradient: {
             type: "radial",
-            colorStops: [
-              { offset: 0, color: "#2563eb" },
-              { offset: 0.5, color: "#9333ea" },
-              { offset: 1, color: "#22c55e" },
-            ],
+            colorStops: isElite
+              ? [
+                  { offset: 0, color: "#fde68a" },
+                  { offset: 0.5, color: "#f59e0b" },
+                  { offset: 1, color: "#b45309" },
+                ]
+              : [
+                  { offset: 0, color: "#2563eb" },
+                  { offset: 0.5, color: "#9333ea" },
+                  { offset: 1, color: "#22c55e" },
+                ],
           },
         },
-        cornersSquareOptions: { type: "extra-rounded", color: "#16a34a" },
-        cornersDotOptions: { type: "dot", color: "#16a34a" },
-        backgroundOptions: { color: "#ffffff" },
+        cornersSquareOptions: { type: "extra-rounded", color: isElite ? "#b45309" : "#16a34a" },
+        cornersDotOptions: { type: "dot", color: isElite ? "#d97706" : "#16a34a" },
+        backgroundOptions: { color: isElite ? "#fffbeb" : "#ffffff" },
         imageOptions: { crossOrigin: "anonymous", margin: 10, imageSize: 0.3 },
       });
 
@@ -58,15 +65,18 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
       setQrReady(true);
 
       const end = Date.now() + 1000;
+      const confettiColors = isElite
+        ? ["#fde68a", "#f59e0b", "#b45309", "#facc15"]
+        : ["#22c55e", "#2563eb", "#9333ea"];
       (function frame() {
-        confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.5 }, colors: ["#22c55e", "#2563eb", "#9333ea"] });
-        confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1, y: 0.5 }, colors: ["#22c55e", "#2563eb", "#9333ea"] });
+        confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0, y: 0.5 }, colors: confettiColors });
+        confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1, y: 0.5 }, colors: confettiColors });
         if (Date.now() < end) requestAnimationFrame(frame);
       })();
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [vaultId, qrUrl]);
+  }, [vaultId, qrUrl, isElite]);
 
   const downloadQR = async () => {
     if (!exportRef.current) return;
@@ -98,14 +108,14 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
     <div className="flex items-center justify-center py-8 animate-fade-in relative min-h-[600px]">
       <style>{`
         .glow-bg { position:absolute; width:320px; height:320px; border-radius:50%; filter:blur(90px); opacity:.22; pointer-events:none; z-index:0; }
-        .glow1 { background:#22c55e; top:0; left:0; }
-        .glow2 { background:#3b82f6; bottom:0; right:0; }
+        .glow1 { background:${isElite ? "#f59e0b" : "#22c55e"}; top:0; left:0; }
+        .glow2 { background:${isElite ? "#fbbf24" : "#3b82f6"}; bottom:0; right:0; }
         
         .download-btn-premium {
           position:relative; overflow:hidden; border:none; cursor:pointer; width:280px; padding:18px 20px;
-          border-radius:22px; font-size:18px; font-weight:600; color:white;
-          background: linear-gradient(135deg,#22c55e,#16a34a,#15803d);
-          box-shadow: 0 14px 35px rgba(34,197,94,.35), inset 0 1px 1px rgba(255,255,255,.25);
+          border-radius:22px; font-size:18px; font-weight:600; color:${isElite ? "#1f1300" : "white"};
+          background: ${isElite ? "linear-gradient(135deg,#fde68a,#f59e0b,#b45309)" : "linear-gradient(135deg,#22c55e,#16a34a,#15803d)"};
+          box-shadow: 0 14px 35px ${isElite ? "rgba(245,158,11,.45)" : "rgba(34,197,94,.35)"}, inset 0 1px 1px rgba(255,255,255,.35);
           transition:.35s ease;
         }
         .download-btn-premium::before {
@@ -131,15 +141,17 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
       <div
         className="relative z-10 p-8 rounded-[35px] text-center"
         style={{
-          background: "rgba(255,255,255,0.05)",
+          background: isElite ? "linear-gradient(135deg, rgba(245,158,11,0.08), rgba(180,83,9,0.05))" : "rgba(255,255,255,0.05)",
           backdropFilter: "blur(24px)",
-          border: "1px solid rgba(255,255,255,0.08)",
-          boxShadow: "0 10px 40px rgba(0,0,0,.45)",
+          border: isElite ? "1px solid rgba(245,158,11,0.35)" : "1px solid rgba(255,255,255,0.08)",
+          boxShadow: isElite
+            ? "0 10px 40px rgba(180,83,9,.45), inset 0 0 0 1px rgba(253,224,71,.15)"
+            : "0 10px 40px rgba(0,0,0,.45)",
         }}
       >
         {!qrReady && (
           <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/20 rounded-[35px]">
-             <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+             <div className={`w-10 h-10 border-4 ${isElite ? "border-amber-400" : "border-green-500"} border-t-transparent rounded-full animate-spin`} />
           </div>
         )}
 
@@ -147,37 +159,43 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           id="qrExportBox"
           ref={exportRef}
           style={{
-            background: "#ffffff",
+            background: isElite ? "#fffbeb" : "#ffffff",
             padding: "20px",
             paddingBottom: "40px",
             borderRadius: "20px",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            border: isElite ? "2px solid #f59e0b" : "none",
           }}
         >
+          {isElite && (
+            <div className="mb-2">
+              <span style={{ background: "linear-gradient(135deg,#fde68a,#f59e0b,#b45309)", color: "#1f1300", padding: "3px 12px", borderRadius: "8px", fontSize: "10px", fontWeight: 800, letterSpacing: "1px" }}>★ ELITE</span>
+            </div>
+          )}
           {type === "message" && (
             <div className="mb-2">
-              <span style={{ background: "#22c55e", color: "#fff", padding: "2px 10px", borderRadius: "8px", fontSize: "10px", fontWeight: "bold", textTransform: "uppercase" }}>SECRET MESSAGE</span>
+              <span style={{ background: isElite ? "#b45309" : "#22c55e", color: "#fff", padding: "2px 10px", borderRadius: "8px", fontSize: "10px", fontWeight: "bold", textTransform: "uppercase" }}>SECRET MESSAGE</span>
             </div>
           )}
 
           <div ref={qrRef} className="mb-4 inline-block bg-white rounded-[20px]" />
 
           <div className="mb-3 px-2">
-            <p style={{ fontSize: "14px", color: "#555", fontStyle: "italic", maxWidth: "280px", margin: "0 auto", lineHeight: 1.4 }}>
+            <p style={{ fontSize: "14px", color: isElite ? "#7c2d12" : "#555", fontStyle: "italic", maxWidth: "280px", margin: "0 auto", lineHeight: 1.4 }}>
               "{reminder}"
             </p>
           </div>
 
           <div className="flex justify-center items-center text-[10px] font-bold tracking-[2px] uppercase mb-3">
             <span style={{ color: "#a3a3a3", marginRight: "6px" }}>POWERED BY</span>
-            <span style={{ color: "#22c55e" }}>SECRETGPV</span>
+            <span style={{ color: isElite ? "#b45309" : "#22c55e" }}>SECRETGPV</span>
           </div>
 
           {shortCode && (
             <span style={{
-              background: "linear-gradient(135deg, #2563eb, #9333ea)",
+              background: isElite ? "linear-gradient(135deg, #f59e0b, #b45309)" : "linear-gradient(135deg, #2563eb, #9333ea)",
               color: "#fff", padding: "4px 14px", borderRadius: "10px", fontSize: "12px", fontWeight: "bold", fontFamily: "monospace"
             }}>
               {shortCode}
