@@ -141,15 +141,17 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
       <div
         className="relative z-10 p-8 rounded-[35px] text-center"
         style={{
-          background: "rgba(255,255,255,0.05)",
+          background: isElite ? "linear-gradient(135deg, rgba(245,158,11,0.08), rgba(180,83,9,0.05))" : "rgba(255,255,255,0.05)",
           backdropFilter: "blur(24px)",
-          border: "1px solid rgba(255,255,255,0.08)",
-          boxShadow: "0 10px 40px rgba(0,0,0,.45)",
+          border: isElite ? "1px solid rgba(245,158,11,0.35)" : "1px solid rgba(255,255,255,0.08)",
+          boxShadow: isElite
+            ? "0 10px 40px rgba(180,83,9,.45), inset 0 0 0 1px rgba(253,224,71,.15)"
+            : "0 10px 40px rgba(0,0,0,.45)",
         }}
       >
         {!qrReady && (
           <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/20 rounded-[35px]">
-             <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+             <div className={`w-10 h-10 border-4 ${isElite ? "border-amber-400" : "border-green-500"} border-t-transparent rounded-full animate-spin`} />
           </div>
         )}
 
@@ -157,37 +159,43 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           id="qrExportBox"
           ref={exportRef}
           style={{
-            background: "#ffffff",
+            background: isElite ? "#fffbeb" : "#ffffff",
             padding: "20px",
             paddingBottom: "40px",
             borderRadius: "20px",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            border: isElite ? "2px solid #f59e0b" : "none",
           }}
         >
+          {isElite && (
+            <div className="mb-2">
+              <span style={{ background: "linear-gradient(135deg,#fde68a,#f59e0b,#b45309)", color: "#1f1300", padding: "3px 12px", borderRadius: "8px", fontSize: "10px", fontWeight: 800, letterSpacing: "1px" }}>★ ELITE</span>
+            </div>
+          )}
           {type === "message" && (
             <div className="mb-2">
-              <span style={{ background: "#22c55e", color: "#fff", padding: "2px 10px", borderRadius: "8px", fontSize: "10px", fontWeight: "bold", textTransform: "uppercase" }}>SECRET MESSAGE</span>
+              <span style={{ background: isElite ? "#b45309" : "#22c55e", color: "#fff", padding: "2px 10px", borderRadius: "8px", fontSize: "10px", fontWeight: "bold", textTransform: "uppercase" }}>SECRET MESSAGE</span>
             </div>
           )}
 
           <div ref={qrRef} className="mb-4 inline-block bg-white rounded-[20px]" />
 
           <div className="mb-3 px-2">
-            <p style={{ fontSize: "14px", color: "#555", fontStyle: "italic", maxWidth: "280px", margin: "0 auto", lineHeight: 1.4 }}>
+            <p style={{ fontSize: "14px", color: isElite ? "#7c2d12" : "#555", fontStyle: "italic", maxWidth: "280px", margin: "0 auto", lineHeight: 1.4 }}>
               "{reminder}"
             </p>
           </div>
 
           <div className="flex justify-center items-center text-[10px] font-bold tracking-[2px] uppercase mb-3">
             <span style={{ color: "#a3a3a3", marginRight: "6px" }}>POWERED BY</span>
-            <span style={{ color: "#22c55e" }}>SECRETGPV</span>
+            <span style={{ color: isElite ? "#b45309" : "#22c55e" }}>SECRETGPV</span>
           </div>
 
           {shortCode && (
             <span style={{
-              background: "linear-gradient(135deg, #2563eb, #9333ea)",
+              background: isElite ? "linear-gradient(135deg, #f59e0b, #b45309)" : "linear-gradient(135deg, #2563eb, #9333ea)",
               color: "#fff", padding: "4px 14px", borderRadius: "10px", fontSize: "12px", fontWeight: "bold", fontFamily: "monospace"
             }}>
               {shortCode}
