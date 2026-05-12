@@ -108,14 +108,14 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
     <div className="flex items-center justify-center py-8 animate-fade-in relative min-h-[600px]">
       <style>{`
         .glow-bg { position:absolute; width:320px; height:320px; border-radius:50%; filter:blur(90px); opacity:.22; pointer-events:none; z-index:0; }
-        .glow1 { background:#22c55e; top:0; left:0; }
-        .glow2 { background:#3b82f6; bottom:0; right:0; }
+        .glow1 { background:${isElite ? "#f59e0b" : "#22c55e"}; top:0; left:0; }
+        .glow2 { background:${isElite ? "#fbbf24" : "#3b82f6"}; bottom:0; right:0; }
         
         .download-btn-premium {
           position:relative; overflow:hidden; border:none; cursor:pointer; width:280px; padding:18px 20px;
-          border-radius:22px; font-size:18px; font-weight:600; color:white;
-          background: linear-gradient(135deg,#22c55e,#16a34a,#15803d);
-          box-shadow: 0 14px 35px rgba(34,197,94,.35), inset 0 1px 1px rgba(255,255,255,.25);
+          border-radius:22px; font-size:18px; font-weight:600; color:${isElite ? "#1f1300" : "white"};
+          background: ${isElite ? "linear-gradient(135deg,#fde68a,#f59e0b,#b45309)" : "linear-gradient(135deg,#22c55e,#16a34a,#15803d)"};
+          box-shadow: 0 14px 35px ${isElite ? "rgba(245,158,11,.45)" : "rgba(34,197,94,.35)"}, inset 0 1px 1px rgba(255,255,255,.35);
           transition:.35s ease;
         }
         .download-btn-premium::before {
