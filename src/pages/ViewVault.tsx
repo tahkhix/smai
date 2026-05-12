@@ -126,6 +126,7 @@ const ViewVault: React.FC = () => {
 
   const downloadAsZip = async (indicesToDownload?: number[]) => {
     if (!vaultData) return;
+    if (!vaultData.downloadAllowed) { toast.error("Downloads disabled by vault owner"); return; }
     setZipping(true);
     const zip = new JSZip();
     const toastId = toast.loading("Creating secure ZIP...");
