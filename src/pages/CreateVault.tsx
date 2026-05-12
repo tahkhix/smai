@@ -77,13 +77,14 @@ const CreateVault: React.FC = () => {
   const [neverViewLimit, setNeverViewLimit] = useState(false);
   const [selfDestruct, setSelfDestruct] = useState(false);
   const [downloadAllowed, setDownloadAllowed] = useState(true);
-  // Sync default from user-level security toggle
+
   React.useEffect(() => {
     import("@/lib/pinSecurity").then(({ getSecurity }) => {
       if (!userData?.uid) return;
       getSecurity(userData.uid).then(s => { if (s && s.downloadAllowed === false) setDownloadAllowed(false); }).catch(() => {});
     });
   }, [userData?.uid]);
+
   const [neverExpire, setNeverExpire] = useState(false);
   const [expiryValue, setExpiryValue] = useState(24);
   const [expiryUnit, setExpiryUnit] = useState<"minutes" | "hours" | "days">("hours");
@@ -98,7 +99,6 @@ const CreateVault: React.FC = () => {
 
   if (!userData) return <OrbitalLoader />;
 
-  // --- CREDIT LOGIC ---
   const totalCredits = userData.credits || 0;
   const liveReserved = userData.reservedCredits || 0;
   const availableCredits = Math.max(0, totalCredits - liveReserved + reservedRef.current);
@@ -130,7 +130,6 @@ const CreateVault: React.FC = () => {
     };
   }, [userData.uid]);
 
-  // --- UPLOAD LOGIC ---
   const uploadSingleImage = async (img: ImageUploadState, idx: number, vaultId: string): Promise<ImageUploadState> => {
     const key = `vaults/${vaultId}/${Date.now()}-${Math.random().toString(36).slice(2)}-${img.file.name}`;
     let compressed: File;
@@ -212,12 +211,9 @@ const CreateVault: React.FC = () => {
 
       const getExpiryMs = () => {
         switch (expiryUnit) {
-          case "minutes":
-            return expiryValue * 60000;
-          case "hours":
-            return expiryValue * 3600000;
-          case "days":
-            return expiryValue * 86400000;
+          case "minutes": return expiryValue * 60000;
+          case "hours": return expiryValue * 3600000;
+          case "days": return expiryValue * 86400000;
         }
       };
       const expiry = isFree ? new Date(Date.now() + 86400000) : neverExpire ? null : new Date(Date.now() + getExpiryMs());
@@ -260,34 +256,23 @@ const CreateVault: React.FC = () => {
 
   if (creating) return <OrbitalLoader text="Creating vault..." />;
 
-  // --- RESULT VIEW ---
+  // --- UPDATED RESULT VIEW ---
   if (createdVaultId) {
     return (
       <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center px-4">
         <h2 className="text-2xl font-bold text-white mb-2">Vault Created! 🎉</h2>
-        <p className="text-white/50 text-sm mb-4">Share the QR code to give access</p>
-        <QRCodeCard vaultId={createdVaultId} reminderText={createdReminderText} shortCode={createdShortCode} isElite={isElite} />
-        <div className="flex gap-3 mt-6">
-          <button
-            onClick={() => navigate(`/v/${createdVaultId}`)}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition hover:scale-[1.02]"
-            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)" }}
-          >
-            <Eye className="w-4 h-4" /> View Vault
-          </button>
-          <button
-            onClick={() => {
-              navigator.clipboard.writeText(`https://secretgpv.vercel.app/v/${createdVaultId}`);
-              toast.success("Copied!");
-            }}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-white/10 hover:bg-white/20 transition hover:scale-[1.02]"
-          >
-            <Copy className="w-4 h-4" /> Copy URL
-          </button>
-        </div>
+        <p className="text-white/50 text-sm mb-6">Share the QR code to give access</p>
+        
+        <QRCodeCard 
+          vaultId={createdVaultId} 
+          reminderText={createdReminderText} 
+          shortCode={createdShortCode} 
+          isElite={isElite} 
+        />
+
         <button
           onClick={() => navigate("/dashboard")}
-          className="mt-4 px-6 py-3 rounded-xl bg-white/5 text-white/50 hover:bg-white/10 transition text-sm"
+          className="mt-8 px-10 py-3.5 rounded-xl bg-white/10 text-white font-semibold hover:bg-white/20 transition-all border border-white/5"
         >
           Back to Dashboard
         </button>
@@ -409,24 +394,13 @@ const CreateVault: React.FC = () => {
                       </div>
                     </div>
                   )}
-                  {images.length === 4 && (
-                    <div className="relative aspect-square rounded-lg overflow-hidden bg-white/5">
-                      <img src={images[3].preview} alt="" className="w-full h-full object-cover" />
-                      <button
-                        onClick={() => removeImage(3)}
-                        className="absolute top-1 left-1 bg-black/50 rounded-full p-0.5"
-                      >
-                        <X className="w-3 h-3 text-white" />
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* --- VAULT SETTINGS (Original UI Restored) --- */}
+        {/* --- VAULT SETTINGS --- */}
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2">Vault PIN (4-8 digits)</label>
           <input
