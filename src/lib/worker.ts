@@ -6,6 +6,21 @@ export async function triggerAdminPush() {
   } catch (e) { console.warn("Push trigger failed", e); }
 }
 
+/**
+ * Trigger server-side destruction of a vault (Firestore + R2 cleanup).
+ * Fire-and-forget; safe to call multiple times.
+ */
+export async function destroyVault(vaultId: string) {
+  try {
+    await fetch(`${WORKER_URL}/destroy-vault`, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vaultId }),
+    });
+  } catch (e) { console.warn("Destroy vault failed", e); }
+}
+
 async function workerFetch(path: string, options: RequestInit = {}) {
   try {
     const res = await fetch(`${WORKER_URL}${path}`, {
