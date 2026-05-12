@@ -45,42 +45,42 @@ const ViewVault: React.FC = () => {
         children: '.pswp-item',
         pswpModule: () => import('photoswipe'),
         paddingFn: () => ({ top: 120, bottom: 40, left: 20, right: 20 }),
-        // Performance & Aspect Ratio Fixes
         initialZoomLevel: 'fit',
         secondaryZoomLevel: 1.5,
         maxZoomLevel: 3,
       });
 
       lightbox.on('uiRegister', function() {
-        // Download Button
-        lightbox?.pswp?.ui.registerElement({
-          name: 'download-btn',
-          order: 8,
-          isButton: true,
-          tagName: 'button',
-          className: 'icon-btn save',
-          html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-          onClick: async (event, el, pswp) => {
-            const imageUrl = pswp.currSlide.data.src;
-            if (!imageUrl) return;
-            try {
-              const response = await fetch(imageUrl);
-              const blob = await response.blob();
-              const url = window.URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `SecretGPV_${Date.now()}.jpg`;
-              document.body.appendChild(a);
-              a.click();
-              window.URL.revokeObjectURL(url);
-              document.body.removeChild(a);
-              toast.success("Saved to device");
-            } catch (err) {
-              window.open(imageUrl, '_blank');
+        // Download Button — ONLY if owner allows downloads
+        if (vaultData.downloadAllowed) {
+          lightbox?.pswp?.ui.registerElement({
+            name: 'download-btn',
+            order: 8,
+            isButton: true,
+            tagName: 'button',
+            className: 'icon-btn save',
+            html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            onClick: async (event, el, pswp) => {
+              const imageUrl = pswp.currSlide.data.src;
+              if (!imageUrl) return;
+              try {
+                const response = await fetch(imageUrl);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `SecretGPV_${Date.now()}.jpg`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                toast.success("Saved to device");
+              } catch (err) {
+                window.open(imageUrl, '_blank');
+              }
             }
-          }
-        });
-
+          });
+        }
         // Zoom Button
         lightbox?.pswp?.ui.registerElement({
           name: 'zoom-btn',
