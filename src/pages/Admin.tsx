@@ -144,6 +144,7 @@ const Admin: React.FC = () => {
     setPushEnabling(true);
     try {
       const OneSignal = (await import("react-onesignal")).default;
+      // Init once (idempotent guard)
       if (!(window as any).__osInited) {
         await OneSignal.init({
           appId: "470283b0-2f49-4a99-87d3-e4b3c3fd4760",
@@ -151,18 +152,30 @@ const Admin: React.FC = () => {
           serviceWorkerPath: "/OneSignalSDKWorker.js",
           serviceWorkerParam: { scope: "/" },
           notifyButton: { enable: false },
+          autoResubscribe: true,
         } as any);
         (window as any).__osInited = true;
         if (userData?.uid) await OneSignal.login(userData.uid);
       }
-      try { await OneSignal.Notifications.requestPermission(); }
-      catch { try { await OneSignal.Slidedown.promptPush({ force: true }); } catch {} }
-      refreshNotifPerm();
-      if (typeof window !== "undefined" && Notification.permission === "granted") {
-        toast.success("Push notifications enabled!");
-      } else if (Notification.permission === "denied") {
-        toast.error("Blocked. Enable notifications in your browser settings.");
+
+      // 1) Native browser permission popup (must run inside user-gesture stack)
+      let perm: NotificationPermission = "default";
+      if ("Notification" in window) {
+        try { perm = await Notification.requestPermission(); } catch {}
       }
+
+      // 2) OneSignal subscribe / fallback slidedown
+      try { await OneSignal.Notifications.requestPermission(); } catch {}
+      if (perm !== "granted") {
+        try { await OneSignal.Slidedown.promptPush({ force: true }); } catch {}
+      }
+      try { await (OneSignal.User?.PushSubscription as any)?.optIn?.(); } catch {}
+
+      refreshNotifPerm();
+      const finalPerm = "Notification" in window ? Notification.permission : "default";
+      if (finalPerm === "granted") toast.success("Notifications Enabled Successfully");
+      else if (finalPerm === "denied") toast.error("Blocked. Enable notifications in your browser settings.");
+      else toast.message("Permission dismissed. Click again to retry.");
     } catch (e) {
       console.warn(e); toast.error("Failed to enable push");
     } finally { setPushEnabling(false); }
@@ -185,12 +198,8 @@ const Admin: React.FC = () => {
           (window as any).__osInited = true;
           if (userData?.uid) await OneSignal.login(userData.uid);
         }
-        const perm = (window as any).Notification?.permission;
-        if (perm !== "granted" && perm !== "denied") {
-          // Try native first (more reliable on Vercel HTTPS), then Slidedown fallback
-          try { await OneSignal.Notifications.requestPermission(); }
-          catch { try { await OneSignal.Slidedown.promptPush({ force: true }); } catch {} }
-        }
+        // Do NOT auto-prompt on mount — Chrome blocks popups outside user gesture.
+        // Admin must click the "Enable Notifications" button.
         (window as any).__osPromptAgain = async () => {
           try { await OneSignal.Slidedown.promptPush({ force: true }); }
           catch { try { await OneSignal.Notifications.requestPermission(); } catch {} }
