@@ -196,6 +196,41 @@ const ViewVault: React.FC = () => {
     );
   }
 
+  // ============ VAULT TEMPORARILY STOPPED ============
+  if (tempStopped) {
+    return (
+      <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center px-6 relative overflow-hidden">
+        <div className="absolute inset-[-30%] bg-[radial-gradient(circle_at_30%_30%,#f59e0b_0%,transparent_30%),radial-gradient(circle_at_70%_70%,#7b61ff_0%,transparent_30%)] blur-[80px] opacity-15" />
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 w-full max-w-sm rounded-[2.5rem] bg-white/[0.03] border border-amber-500/20 backdrop-blur-3xl p-8 text-center shadow-2xl"
+        >
+          <img src={logoSrc} className="w-16 h-16 mx-auto mb-6 drop-shadow-2xl opacity-90" />
+          <motion.div
+            initial={{ scale: 0.6 }} animate={{ scale: 1 }}
+            transition={{ delay: 0.15, type: "spring", stiffness: 200 }}
+            className="w-14 h-14 mx-auto rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4"
+          >
+            <PauseCircle className="w-7 h-7 text-amber-400" />
+          </motion.div>
+          <h1 className="text-2xl font-black text-white mb-2 tracking-tight">Vault Temporarily Stopped</h1>
+          <p className="text-sm text-white/50 leading-relaxed mb-8">
+            The owner has paused this vault. Please check back later or contact them.
+          </p>
+          <div className="flex gap-2.5">
+            <button onClick={() => navigate("/")} className="flex-1 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition">
+              <Home className="w-4 h-4" /> Home
+            </button>
+            <button onClick={goDashboard} className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition shadow-lg shadow-amber-500/20">
+              <LayoutDashboard className="w-4 h-4" /> Dashboard
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   if (unlocked && vaultData) {
     return (
