@@ -88,7 +88,7 @@ const Screen: React.FC<{ children: React.ReactNode; key?: string }> = ({ childre
 
 const PinModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   const { user, userData } = useAuth();
-  const { pinEnabled, downloadAllowed } = usePin();
+  const { pinEnabled, downloadAllowed, unlock } = usePin();
   const [mode, setMode] = useState<Mode>("menu");
   const [pin1, setPin1] = useState("");
   const [pin2, setPin2] = useState("");
@@ -164,6 +164,9 @@ const PinModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onCl
     setBusy(true);
     try {
       const { codes } = await setupPin(user!.uid, pin1);
+      // CRITICAL: unlock immediately so AppLockGate doesn't cover the recovery screen
+      // when PinContext snapshot fires with pinEnabled=true, locked=true.
+      unlock();
       setShownCodes(codes);
       setMode("recovery");
       toast.success("PIN activated");
