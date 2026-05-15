@@ -402,12 +402,27 @@ const ViewVault: React.FC = () => {
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
         <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">Security</h2>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
-        <input
-          ref={pinInputRef} type="password" inputMode="numeric" value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
-          className="w-full bg-black/40 border border-white/10 rounded-2xl py-5 text-center text-3xl tracking-[0.5em] font-black outline-none focus:border-emerald-500/50 text-emerald-500 mb-8"
-          placeholder="••••" autoFocus
-        />
+        <div className={pinError ? "animate-[pinShake_0.4s_cubic-bezier(0.36,0.07,0.19,0.97)]" : ""}>
+          <input
+            ref={pinInputRef} type="password" inputMode="numeric" value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onKeyDown={(e) => { if (e.key === "Enter") handleVerify(); }}
+            className={`w-full bg-black/40 border-2 rounded-2xl py-5 text-center text-3xl tracking-[0.5em] font-black outline-none transition-all duration-200 ${
+              pinError
+                ? "border-red-500 text-red-400 shadow-[0_0_30px_rgba(239,68,68,0.4)]"
+                : "border-white/10 focus:border-emerald-500/50 text-emerald-500"
+            }`}
+            placeholder="••••" autoFocus
+          />
+          <div className="h-5 mt-2 mb-3 flex items-center justify-center">
+            {pinError && (
+              <p className="text-xs font-semibold text-red-400 tracking-wide animate-in fade-in duration-200">
+                Invalid PIN
+              </p>
+            )}
+          </div>
+        </div>
+        <style>{`@keyframes pinShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}`}</style>
         <button onClick={handleVerify} className="w-full py-5 rounded-2xl font-black text-[10px] tracking-[0.2em] uppercase text-black bg-emerald-500 shadow-xl shadow-emerald-500/20 active:scale-95 transition-all">Unlock Archive</button>
         <div className="flex gap-2.5 mt-5">
           <button onClick={() => navigate("/")} className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition">
