@@ -4,7 +4,7 @@ import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Download, Archive, Loader2, Check, Home, LayoutDashboard, ShieldOff } from "lucide-react";
+import { Download, Archive, Loader2, Check, Home, LayoutDashboard, ShieldOff, PauseCircle } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
