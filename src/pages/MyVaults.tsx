@@ -68,7 +68,7 @@ function useCountdown(target: Date | null) {
 
 // --- Components ---
 
-const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImageEdit: (vault: Vault) => void; onLockedAction: () => void; isFree: boolean }> = ({ vault, onEdit, onImageEdit, onLockedAction, isFree }) => {
+const VaultCard: React.FC<{ vault: Vault; onEdit: (vault: Vault) => void; onImageEdit: (vault: Vault) => void; onLockedAction: () => void; isFree: boolean; isElite?: boolean }> = ({ vault, onEdit, onImageEdit, onLockedAction, isFree, isElite = false }) => {
   const [showPin, setShowPin] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const expiryDate = getExpiryDate(vault.expiry);
@@ -644,7 +644,7 @@ const MyVaults: React.FC = () => {
         ) : (
           <div className="space-y-4">
             {displayVaults.map((v) => (
-              <VaultCard key={v.id} vault={v} onEdit={setEditVault} onImageEdit={(v) => setPinVerifyVault(v)} onLockedAction={() => setUpgradeOpen(true)} isFree={isFree} />
+              <VaultCard key={v.id} vault={v} onEdit={setEditVault} onImageEdit={(v) => setPinVerifyVault(v)} onLockedAction={() => setUpgradeOpen(true)} isFree={isFree} isElite={isElite} />
             ))}
           </div>
         )}

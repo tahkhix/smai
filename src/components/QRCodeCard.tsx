@@ -160,8 +160,8 @@ const QRCodeCard: React.FC<QRCodeCardProps> = ({ vaultId, reminderText, type = "
           ref={exportRef}
           style={{
             background: isElite ? "#fffbeb" : "#ffffff",
-            padding: "20px",
-            paddingBottom: "40px",
+            // Generous padding so ELITE pill (top) and shortCode badge (bottom) never clip during html2canvas export.
+            padding: "40px 32px 48px",
             borderRadius: "20px",
             display: "flex",
             flexDirection: "column",

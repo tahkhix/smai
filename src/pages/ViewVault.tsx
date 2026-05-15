@@ -4,7 +4,7 @@ import { verifyVault } from "@/lib/worker";
 import { useAuth } from "@/contexts/AuthContext";
 import OrbitalLoader from "@/components/OrbitalLoader";
 import { toast } from "sonner";
-import { Download, Archive, Loader2, Check, Home, LayoutDashboard, ShieldOff } from "lucide-react";
+import { Download, Archive, Loader2, Check, Home, LayoutDashboard, ShieldOff, PauseCircle } from "lucide-react";
 import logoSrc from "@/assets/logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import JSZip from "jszip";
@@ -29,6 +29,9 @@ const ViewVault: React.FC = () => {
   const [verifying, setVerifying] = useState(false);
   const [zipping, setZipping] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [tempStopped, setTempStopped] = useState(false);
+  // Inline PIN error UX: red border + shake + "Invalid PIN" text, auto-clears in 1s
+  const [pinError, setPinError] = useState(false);
 
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
@@ -107,17 +110,31 @@ const ViewVault: React.FC = () => {
   }, [unlocked, vaultData, isSelectMode]);
 
   const handleVerify = async () => {
-    if (!pin || !vaultId) return toast.error("Enter a valid PIN");
+    if (!pin || !vaultId) {
+      // Inline error instead of toast for empty PIN
+      setPinError(true);
+      setTimeout(() => { setPinError(false); setPin(""); }, 1000);
+      return;
+    }
     setVerifying(true);
     try {
       const res = await verifyVault(vaultId, pin);
-      if (res.blocked) return;
+      if (res.blocked) {
+        setTempStopped(true);
+        return;
+      }
       setVaultData({ images: res.images || [], downloadAllowed: res.downloadAllowed !== false });
       setUnlocked(true);
     } catch (err: any) {
       const msg = String(err?.message || "");
       if (msg.includes("VAULT_NOT_FOUND") || msg.includes("not found") || msg.includes("Expired") || msg.includes("Self Destruct") || msg.includes("deleted")) {
         setNotFound(true);
+      } else if (msg.toLowerCase().includes("temporar") || msg.toLowerCase().includes("blocked") || msg.toLowerCase().includes("paused") || msg.toLowerCase().includes("stop")) {
+        setTempStopped(true);
+      } else if (msg.toLowerCase().includes("pin") || msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("incorrect") || msg.toLowerCase().includes("wrong")) {
+        // Premium inline error: red border + shake + "Invalid PIN" — auto-clears in 1s
+        setPinError(true);
+        setTimeout(() => { setPinError(false); setPin(""); }, 1000);
       } else {
         toast.error(msg || "Verification failed");
       }
@@ -179,6 +196,41 @@ const ViewVault: React.FC = () => {
     );
   }
 
+  // ============ VAULT TEMPORARILY STOPPED ============
+  if (tempStopped) {
+    return (
+      <div className="min-h-screen bg-[#050816] flex flex-col items-center justify-center px-6 relative overflow-hidden">
+        <div className="absolute inset-[-30%] bg-[radial-gradient(circle_at_30%_30%,#f59e0b_0%,transparent_30%),radial-gradient(circle_at_70%_70%,#7b61ff_0%,transparent_30%)] blur-[80px] opacity-15" />
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 w-full max-w-sm rounded-[2.5rem] bg-white/[0.03] border border-amber-500/20 backdrop-blur-3xl p-8 text-center shadow-2xl"
+        >
+          <img src={logoSrc} className="w-16 h-16 mx-auto mb-6 drop-shadow-2xl opacity-90" />
+          <motion.div
+            initial={{ scale: 0.6 }} animate={{ scale: 1 }}
+            transition={{ delay: 0.15, type: "spring", stiffness: 200 }}
+            className="w-14 h-14 mx-auto rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4"
+          >
+            <PauseCircle className="w-7 h-7 text-amber-400" />
+          </motion.div>
+          <h1 className="text-2xl font-black text-white mb-2 tracking-tight">Vault Temporarily Stopped</h1>
+          <p className="text-sm text-white/50 leading-relaxed mb-8">
+            The owner has paused this vault. Please check back later or contact them.
+          </p>
+          <div className="flex gap-2.5">
+            <button onClick={() => navigate("/")} className="flex-1 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition">
+              <Home className="w-4 h-4" /> Home
+            </button>
+            <button onClick={goDashboard} className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] transition shadow-lg shadow-amber-500/20">
+              <LayoutDashboard className="w-4 h-4" /> Dashboard
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   if (unlocked && vaultData) {
     return (
@@ -350,12 +402,27 @@ const ViewVault: React.FC = () => {
         <img src={logoSrc} className="w-20 h-20 mx-auto mb-10 drop-shadow-2xl" />
         <h2 className="text-3xl font-black mb-1 text-white tracking-tight uppercase">Security</h2>
         <p className="text-[9px] opacity-30 mb-10 tracking-[0.4em] font-bold uppercase">Locked Session</p>
-        <input
-          ref={pinInputRef} type="password" inputMode="numeric" value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
-          className="w-full bg-black/40 border border-white/10 rounded-2xl py-5 text-center text-3xl tracking-[0.5em] font-black outline-none focus:border-emerald-500/50 text-emerald-500 mb-8"
-          placeholder="••••" autoFocus
-        />
+        <div className={pinError ? "animate-[pinShake_0.4s_cubic-bezier(0.36,0.07,0.19,0.97)]" : ""}>
+          <input
+            ref={pinInputRef} type="password" inputMode="numeric" value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onKeyDown={(e) => { if (e.key === "Enter") handleVerify(); }}
+            className={`w-full bg-black/40 border-2 rounded-2xl py-5 text-center text-3xl tracking-[0.5em] font-black outline-none transition-all duration-200 ${
+              pinError
+                ? "border-red-500 text-red-400 shadow-[0_0_30px_rgba(239,68,68,0.4)]"
+                : "border-white/10 focus:border-emerald-500/50 text-emerald-500"
+            }`}
+            placeholder="••••" autoFocus
+          />
+          <div className="h-5 mt-2 mb-3 flex items-center justify-center">
+            {pinError && (
+              <p className="text-xs font-semibold text-red-400 tracking-wide animate-in fade-in duration-200">
+                Invalid PIN
+              </p>
+            )}
+          </div>
+        </div>
+        <style>{`@keyframes pinShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}`}</style>
         <button onClick={handleVerify} className="w-full py-5 rounded-2xl font-black text-[10px] tracking-[0.2em] uppercase text-black bg-emerald-500 shadow-xl shadow-emerald-500/20 active:scale-95 transition-all">Unlock Archive</button>
         <div className="flex gap-2.5 mt-5">
           <button onClick={() => navigate("/")} className="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition">
