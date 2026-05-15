@@ -29,6 +29,9 @@ const ViewVault: React.FC = () => {
   const [verifying, setVerifying] = useState(false);
   const [zipping, setZipping] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [tempStopped, setTempStopped] = useState(false);
+  // Inline PIN error UX: red border + shake + "Invalid PIN" text, auto-clears in 1s
+  const [pinError, setPinError] = useState(false);
 
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
@@ -107,17 +110,31 @@ const ViewVault: React.FC = () => {
   }, [unlocked, vaultData, isSelectMode]);
 
   const handleVerify = async () => {
-    if (!pin || !vaultId) return toast.error("Enter a valid PIN");
+    if (!pin || !vaultId) {
+      // Inline error instead of toast for empty PIN
+      setPinError(true);
+      setTimeout(() => { setPinError(false); setPin(""); }, 1000);
+      return;
+    }
     setVerifying(true);
     try {
       const res = await verifyVault(vaultId, pin);
-      if (res.blocked) return;
+      if (res.blocked) {
+        setTempStopped(true);
+        return;
+      }
       setVaultData({ images: res.images || [], downloadAllowed: res.downloadAllowed !== false });
       setUnlocked(true);
     } catch (err: any) {
       const msg = String(err?.message || "");
       if (msg.includes("VAULT_NOT_FOUND") || msg.includes("not found") || msg.includes("Expired") || msg.includes("Self Destruct") || msg.includes("deleted")) {
         setNotFound(true);
+      } else if (msg.toLowerCase().includes("temporar") || msg.toLowerCase().includes("blocked") || msg.toLowerCase().includes("paused") || msg.toLowerCase().includes("stop")) {
+        setTempStopped(true);
+      } else if (msg.toLowerCase().includes("pin") || msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("incorrect") || msg.toLowerCase().includes("wrong")) {
+        // Premium inline error: red border + shake + "Invalid PIN" — auto-clears in 1s
+        setPinError(true);
+        setTimeout(() => { setPinError(false); setPin(""); }, 1000);
       } else {
         toast.error(msg || "Verification failed");
       }
