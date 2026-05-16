@@ -6,7 +6,7 @@ import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
 
 const VIDEO_PATH = "/bg-video.mp4"; 
-const WILK_VIDEO_PATH = "/wilk.mp4"; // End card ke liye alag video
+const WILK_VIDEO_PATH = "/wilk.mp4"; 
 
 const Landing: React.FC = () => {
   return (
@@ -62,84 +62,114 @@ const Landing: React.FC = () => {
           </Link>
         </section>
 
-        {/* --- CARD 1: LOCK ANIMATION ONLY THUMBNAIL (SOLID BG) --- */}
+        {/* --- CARD 1: CINEMATIC SEQUENCED LOCK ANIMATION THUMBNAIL (W-[320px] H-[200px]) --- */}
         <ScrollReveal>
           <section className="flex flex-col items-center justify-center py-10 px-6">
             
-            {/* Custom CSS for Complete Enclosed Animation */}
             <style dangerouslySetInnerHTML={{__html: `
-              @keyframes lockFloatShift {
-                0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
-                30% { transform: translate(-50%, -50%) translateY(-5px); }
-                /* 3.4s par jab text niklega to lock left side shift hoga (-85% x-axis) */
-                45%, 85% { transform: translate(-85%, -50%) translateY(0px); } 
+              /* 1. MASTER TIMING: PURE SEQUENTIAL FLOW (6 Seconds Loop Lifecycle) */
+              
+              /* LOCK MASTER TIMELINE (Entry -> Idle -> Move Left for Text) */
+              @keyframes lockCinematicLifecycle {
+                0%, 18% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+                20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                20%, 72% { transform: translate(-50%, -50%); } /* Stay centered while photos enter */
+                75%, 93% { transform: translate(-95%, -50%); } /* Shift Left after lock snaps shut */
+                95%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
               }
-              @keyframes enclosedExplode1 {
+
+              /* LOCK SHACKLE KEYFRAMES (Unlock -> Snap Lock) */
+              @keyframes shackleSequence {
+                0%, 32% { transform: translateY(0); } /* Closed */
+                35%, 60% { transform: translateY(-4px); } /* Opens up */
+                63%, 100% { transform: translateY(0); } /* Snaps shut cleanly */
+              }
+
+              /* PHOTO 1 EXPLOSION & REVERSE VAULT ABSORPTION */
+              @keyframes photoSequence1 {
                 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-                20%, 50% { opacity: 1; transform: translate(-125%, -125%) scale(1) rotate(-10deg); }
-                80%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.05); filter: blur(3px); }
+                5%, 45% { opacity: 1; transform: translate(-120%, -105%) scale(0.85) rotate(-10deg); }
+                46% { transform: translate(-120%, -105%) scale(0.85) rotate(-10deg); }
+                60%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); filter: blur(1px); }
               }
-              @keyframes enclosedExplode2 {
+
+              /* PHOTO 2 EXPLOSION & REVERSE VAULT ABSORPTION */
+              @keyframes photoSequence2 {
                 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-                20%, 50% { opacity: 1; transform: translate(25%, -125%) scale(1) rotate(12deg); }
-                80%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.05); filter: blur(3px); }
+                8%, 45% { opacity: 1; transform: translate(20%, -105%) scale(0.85) rotate(12deg); }
+                46% { transform: translate(20%, -105%) scale(0.85) rotate(12deg); }
+                60%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); filter: blur(1px); }
               }
-              @keyframes enclosedExplode3 {
+
+              /* PHOTO 3 EXPLOSION & REVERSE VAULT ABSORPTION */
+              @keyframes photoSequence3 {
                 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-                20%, 50% { opacity: 1; transform: translate(-125%, 25%) scale(1) rotate(-8deg); }
-                80%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.05); filter: blur(3px); }
+                11%, 45% { opacity: 1; transform: translate(-120%, 5%) scale(0.85) rotate(-8deg); }
+                46% { transform: translate(-120%, 5%) scale(0.85) rotate(-8deg); }
+                60%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); filter: blur(1px); }
               }
-              @keyframes enclosedExplode4 {
+
+              /* PHOTO 4 EXPLOSION & REVERSE VAULT ABSORPTION */
+              @keyframes photoSequence4 {
                 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-                20%, 50% { opacity: 1; transform: translate(25%, 25%) scale(1) rotate(15deg); }
-                80%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.05); filter: blur(3px); }
+                14%, 45% { opacity: 1; transform: translate(20%, 5%) scale(0.85) rotate(15deg); }
+                46% { transform: translate(20%, 5%) scale(0.85) rotate(15deg); }
+                60%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.1); filter: blur(1px); }
               }
-              @keyframes enclosedTextShow {
-                0%, 45% { opacity: 0; transform: translate(-20%, -50%) scale(0.7); filter: blur(5px); }
-                60%, 90% { opacity: 1; transform: translate(20%, -50%) scale(1); filter: blur(0); }
-                100% { opacity: 0; transform: translate(-20%, -50%) scale(0.8); }
+
+              /* TEXT SLIDE OUT AFTER EVERYTHING IS SETTLED */
+              @keyframes textCinematicShow {
+                0%, 74% { opacity: 0; transform: translate(-15%, -50%) scale(0.75); filter: blur(4px); }
+                78%, 93% { opacity: 1; transform: translate(15%, -50%) scale(0.95); filter: blur(0); }
+                96%, 100% { opacity: 0; transform: translate(-15%, -50%) scale(0.8); }
               }
-              .th-scene {
+
+              .th-scene-box {
                 position: relative;
                 width: 320px;
-                height: 320px;
+                height: 200px;
                 overflow: hidden;
-                border-radius: 24px;
-                background: #0b1329; /* Solid Dark Non-Transparent Background */
-                border: 2px solid rgba(34, 197, 94, 0.3);
+                border-radius: 16px;
+                background: #0b1329; 
+                border: 1px solid rgba(255, 255, 255, 0.1);
                 box-shadow: 0 20px 40px rgba(0,0,0,0.6);
               }
-              .th-lock-wrap {
+              .th-lock-card-wrap {
                 position: absolute;
                 left: 50%;
                 top: 50%;
                 transform: translate(-50%, -50%);
-                animation: lockFloatShift 4.5s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+                animation: lockCinematicLifecycle 6s cubic-bezier(0.25, 1, 0.5, 1) infinite;
                 z-index: 3;
               }
-              .th-photo {
+              .th-shackle {
+                animation: shackleSequence 6s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+                transform-origin: bottom center;
+              }
+              .th-photo-card {
                 position: absolute;
                 top: 50%;
                 left: 50%;
-                width: 50px;
-                height: 50px;
-                border-radius: 12px;
+                width: 40px;
+                height: 40px;
+                border-radius: 8px;
                 overflow: hidden;
-                border: 2px solid rgba(255, 255, 255, 0.2);
+                border: 1.5px solid rgba(255, 255, 255, 0.25);
                 opacity: 0;
                 z-index: 2;
               }
-              .th-p1 { animation: enclosedExplode1 4.5s ease-in-out infinite; animation-delay: 0.2s; }
-              .th-p2 { animation: enclosedExplode2 4.5s ease-in-out infinite; animation-delay: 0.5s; }
-              .th-p3 { animation: enclosedExplode3 4.5s ease-in-out infinite; animation-delay: 0.8s; }
-              .th-p4 { animation: enclosedExplode4 4.5s ease-in-out infinite; animation-delay: 1.1s; }
-              .th-secret {
+              .th-cp1 { animation: photoSequence1 6s cubic-bezier(0.25, 1, 0.5, 1) infinite; }
+              .th-cp2 { animation: photoSequence2 6s cubic-bezier(0.25, 1, 0.5, 1) infinite; }
+              .th-cp3 { animation: photoSequence3 6s cubic-bezier(0.25, 1, 0.5, 1) infinite; }
+              .th-cp4 { animation: photoSequence4 6s cubic-bezier(0.25, 1, 0.5, 1) infinite; }
+              
+              .th-secret-card {
                 position: absolute;
                 top: 50%;
                 left: 50%;
-                font-size: 18px;
+                font-size: 15px;
                 font-weight: 800;
-                letter-spacing: 2px;
+                letter-spacing: 1.5px;
                 white-space: nowrap;
                 opacity: 0;
                 z-index: 1;
@@ -147,35 +177,38 @@ const Landing: React.FC = () => {
                 -webkit-background-clip: text;
                 -webkit-text-fill-color: transparent;
                 text-shadow: 0 0 10px rgba(34,197,94,0.4);
-                animation: enclosedTextShow 4.5s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+                animation: textCinematicShow 6s cubic-bezier(0.25, 1, 0.5, 1) infinite;
               }
             `}} />
 
-            {/* Thumbnail Animation Container */}
-            <div className="th-scene">
+            {/* Thumbnail Enclosed Box */}
+            <div className="th-scene-box">
               
-              {/* Flying Photos inside bounds */}
-              <div className="th-photo th-p1"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=150" alt="img" /></div>
-              <div className="th-photo th-p2"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=150" alt="img" /></div>
-              <div className="th-photo th-p3"><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=150" alt="img" /></div>
-              <div className="th-photo th-p4"><img src="https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?q=80&w=150" alt="img" /></div>
+              {/* Step 1: Flying Photos burst into screen layout */}
+              <div className="th-photo-card th-cp1"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=150" alt="img" /></div>
+              <div className="th-photo-card th-cp2"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=150" alt="img" /></div>
+              <div className="th-photo-card th-cp3"><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=150" alt="img" /></div>
+              <div className="th-photo-card th-cp4"><img src="https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?q=80&w=150" alt="img" /></div>
 
-              {/* Shifting Lock Icon */}
-              <div className="th-lock-wrap">
-                <svg width="75" height="75" viewBox="0 0 24 24" className="filter drop-shadow-[0_0_15px_rgba(34,197,94,0.4)]">
+              {/* Step 2-5: Dynamic Managed Shackle Lock SVG */}
+              <div className="th-lock-card-wrap">
+                <svg width="55" height="55" viewBox="0 0 24 24" className="filter drop-shadow-[0_0_12px_rgba(34,197,94,0.4)]">
                   <defs>
-                    <linearGradient id="green-glow-lock" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <linearGradient id="green-glow-lock-card" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#ffffff" />
                       <stop offset="60%" stopColor="#4ade80" />
                       <stop offset="100%" stopColor="#22c55e" />
                     </linearGradient>
                   </defs>
-                  <path fill="url(#green-glow-lock)" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                  {/* Shackle Layer Separated For Isolated Unlock Transition */}
+                  <path className="th-shackle" fill="url(#green-glow-lock-card)" d="M12 2c-1.71 0-3.1 1.39-3.1 3.1V8h6.2V5.1C15.1 3.39 13.71 2 12 2z"/>
+                  {/* Lock Base Body */}
+                  <path fill="url(#green-glow-lock-card)" d="M18 8h-1V5.1C17 2.29 14.71 0 12 0S7 2.29 7 5.1V8H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>
                 </svg>
               </div>
 
-              {/* Text Perfect Alignment out of Lock */}
-              <div className="th-secret">
+              {/* Step 6: Sequenced Uncut Text Release */}
+              <div className="th-secret-card">
                 SECRET GPV
               </div>
             </div>
@@ -239,10 +272,10 @@ const Landing: React.FC = () => {
           </div>
         </section>
 
-        {/* --- CARD 2: WILK VIDEO ANIMATION CARD (At the very end of questions) --- */}
+        {/* --- CARD 2: WILK VIDEO ANIMATION CARD --- */}
         <ScrollReveal>
           <section className="flex flex-col items-center justify-center py-12 px-6">
-            <div className="relative w-[320px] h-[200px] overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a] shadow-2xl">
+            <div className="relative w-[320px] h-[200px] overflow-hidden rounded-16 border border-white/10 bg-[#0f172a] shadow-2xl">
               <video
                 autoPlay
                 loop
