@@ -1,26 +1,5 @@
 const WORKER_URL = "https://secretgpv.janikamo465.workers.dev";
 
-export async function triggerAdminPush() {
-  try {
-    await fetch(`${WORKER_URL}/trigger-admin-push`, { method: "POST", mode: "no-cors" });
-  } catch (e) { console.warn("Push trigger failed", e); }
-}
-
-/**
- * Trigger server-side destruction of a vault (Firestore + R2 cleanup).
- * Fire-and-forget; safe to call multiple times.
- */
-export async function destroyVault(vaultId: string) {
-  try {
-    await fetch(`${WORKER_URL}/destroy-vault`, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ vaultId }),
-    });
-  } catch (e) { console.warn("Destroy vault failed", e); }
-}
-
 async function workerFetch(path: string, options: RequestInit = {}) {
   try {
     const res = await fetch(`${WORKER_URL}${path}`, {
@@ -42,6 +21,29 @@ async function workerFetch(path: string, options: RequestInit = {}) {
   } catch (err: any) {
     console.error("Worker API Error:", err);
     throw new Error(err.message || "Network error");
+  }
+}
+
+export async function triggerAdminPush() {
+  try {
+    return await workerFetch("/trigger-admin-push", { method: "POST" });
+  } catch (e) { 
+    console.warn("Push trigger failed", e); 
+  }
+}
+
+/**
+ * Trigger server-side destruction of a vault (Firestore + R2 cleanup).
+ * Fire-and-forget; safe to call multiple times.
+ */
+export async function destroyVault(vaultId: string) {
+  try {
+    return await workerFetch("/destroy-vault", {
+      method: "POST",
+      body: JSON.stringify({ vaultId }),
+    });
+  } catch (e) { 
+    console.warn("Destroy vault failed", e); 
   }
 }
 
