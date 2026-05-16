@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Shield, Lock, Eye, Zap, QrCode, Gift, HelpCircle } from "lucide-react";
-import logoSrc = "@/assets/logo.png";
+import logoSrc from "@/assets/logo.png";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
 
